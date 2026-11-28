@@ -66,3 +66,29 @@ export async function exportarReporte(filtros: FiltrosReporte, signal?: AbortSig
     })
   ).data
 }
+
+export interface FiltrosReporteGestiones {
+  origen: FiltrosReporte['origen']
+  desde: string
+  hasta: string
+}
+
+export interface ConteoGestion {
+  accionId: number
+  accionNombre: string
+  respuesta: string
+  cantidad: number
+}
+
+export async function obtenerReporteGestiones(
+  filtros: FiltrosReporteGestiones,
+  signal?: AbortSignal,
+) {
+  const { origen, desde, hasta } = filtros
+  return (
+    await http.get<ConteoGestion[]>('/reportes/gestiones', {
+      params: { origen: origen || undefined, desde: desde || undefined, hasta: hasta || undefined },
+      signal,
+    })
+  ).data
+}

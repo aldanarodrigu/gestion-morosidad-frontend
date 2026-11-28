@@ -20,6 +20,7 @@ beforeEach(()=>{
  setActivePinia(createPinia())
  useAuthStore().user = {id:1,username:'analista',roles:['ANALISTA']}
  vi.mocked(api.obtenerReporte).mockResolvedValue(reporte)
+ vi.mocked(api.obtenerReporteGestiones).mockResolvedValue([])
  vi.mocked(api.obtenerCatalogosReporte).mockResolvedValue({tipos:['CIU','CIR'],segmentos:[{id:87,nombre:'Mora Tardía',orden:3}]})
 })
 afterEach(()=>{vi.restoreAllMocks();vi.useRealTimers()})
@@ -161,4 +162,40 @@ describe('permisos de exportación', () => {
   const w=montar(); await flushPromises()
   expect(w.find('.acciones-reporte button').exists()).toBe(true)
  })
+})
+
+it('resume las respuestas y conserva la acción seleccionada al cambiar el período', async () => {
+  vi.mocked(api.obtenerReporteGestiones).mockResolvedValueOnce([
+    { accionId: 1, accionNombre: 'Llamada', respuesta: 'RESPONDIO', cantidad: 2 },
+    { accionId: 1, accionNombre: 'Llamada', respuesta: 'NO_RESPONDIO', cantidad: 1 },
+    { accionId: 2, accionNombre: 'Correo', respuesta: 'RESPONDIO', cantidad: 1 },
+  ]).mockResolvedValueOnce([])
+
+  const w = montar()
+  await flushPromises()
+  const panel = w.get('[aria-labelledby="reporte-gestiones-titulo"]')
+  expect(panel.get('.total strong').text()).toBe('4')
+  expect(panel.get('.total span').text()).toBe('gestiones registradas')
+  expect(panel.get('.respuestas').text()).toContain('75 %')
+  expect(panel.get('tbody').text()).toContain('No respondió (1)')
+
+  const acciones = panel.findAll('select')[1]!
+  const opciones = Array.from(acciones.element.options)
+  acciones.element.selectedIndex = opciones.findIndex((o) => o.text === 'Llamada')
+  await acciones.trigger('change')
+  expect(panel.get('.total strong').text()).toBe('3')
+  expect(panel.get('tbody').text()).not.toContain('Correo')
+
+  await panel.findAll('input')[0]!.setValue('2026-11-20')
+  await flushPromises()
+  expect(api.obtenerReporteGestiones).toHaveBeenLastCalledWith(
+    { desde: '2026-11-20', hasta: '', origen: '' }, expect.any(AbortSignal),
+  )
+  expect(acciones.element.selectedOptions[0]?.text).toBe('Llamada')
+  expect(panel.text()).toContain('No hay gestiones registradas')
+
+  await panel.findAll('input')[1]!.setValue('2026-11-19')
+  await flushPromises()
+  expect(panel.get('[role="alert"]').text()).toContain('La fecha hasta')
+  expect(api.obtenerReporteGestiones).toHaveBeenCalledTimes(2)
 })

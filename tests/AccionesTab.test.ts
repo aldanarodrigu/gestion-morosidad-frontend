@@ -162,6 +162,58 @@ describe('catalogo de acciones', () => {
     expect(w.find('form').exists()).toBe(false)
     w.unmount()
   })
+  it('precarga los datos y actualiza la acción seleccionada sin duplicarla', async () => {
+    vi.mocked(api.obtenerAcciones).mockResolvedValue([
+      {
+        id: 1,
+        nombre: 'Llamada',
+        activo: false,
+        segmentos: [{ id: 1, nombre: 'Mora Temprana', descripcion: null, orden: 1 }],
+      },
+    ])
+    vi.mocked(api.editarAccion).mockResolvedValue({
+      id: 1,
+      nombre: 'Llamada de seguimiento',
+      activo: false,
+      segmentos: [{ id: 2, nombre: 'Mora Inicial', descripcion: null, orden: 2 }],
+    })
+    const w = mount(AccionesTab)
+    await flushPromises()
+    await w.get('button[aria-label="Editar Llamada"]').trigger('click')
+    await flushPromises()
+    expect(w.get('form h3').text()).toBe('Editar acción')
+    expect(w.get<HTMLInputElement>('#accion-nombre').element.value).toBe('Llamada')
+    expect(w.get<HTMLSelectElement>('#accion-segmento').element.value).toBe('1')
+    expect(w.get('[role="switch"]').attributes('disabled')).toBeDefined()
+
+    await w.get('#accion-nombre').setValue(' Llamada de seguimiento ')
+    await w.get('#accion-segmento').setValue('2')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.editarAccion).toHaveBeenCalledWith(1, 'Llamada de seguimiento', 2)
+    expect(api.crearAccion).not.toHaveBeenCalled()
+    expect(w.findAll('.accion')).toHaveLength(1)
+    expect(w.get('.accion').text()).toContain('Llamada de seguimiento')
+    expect(w.get('.accion').text()).toContain('Mora Inicial')
+    expect(w.get('[role="switch"]').attributes('aria-checked')).toBe('false')
+    expect(w.find('form').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('cancelar la edición conserva los datos y no envía cambios', async () => {
+    const w = mount(AccionesTab)
+    await flushPromises()
+    await w.get('button[aria-label="Editar Llamada"]').trigger('click')
+    await flushPromises()
+    await w.get('#accion-nombre').setValue('Cambio descartado')
+    await w.get('#accion-segmento').setValue('2')
+    await w.get('form .secundario').trigger('click')
+    expect(api.editarAccion).not.toHaveBeenCalled()
+    expect(w.get('.accion .nombre').text()).toBe('Llamada')
+    expect(w.find('form').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('exige nombre y segmento antes de crear', async () => {
     const w = mount(AccionesTab)
     await flushPromises()
@@ -240,6 +292,7 @@ describe('catalogo de acciones', () => {
     const w = mount(AccionesTab)
     await flushPromises()
     expect(w.find('.agregar').exists()).toBe(false)
+    expect(w.find('.editar').exists()).toBe(false)
     expect(w.find('form').exists()).toBe(false)
     w.unmount()
   })

@@ -11,6 +11,7 @@ import {
   obtenerAcciones,
   obtenerSegmentosAccion,
   crearAccion,
+  editarAccion,
 } from '../services/accionService'
 import type { SegmentoMora } from '../services/periodoMoraService'
 import type { Accion } from '../services/accionService'
@@ -25,9 +26,9 @@ const { cargando, error, ejecutar, vigente } = useConsulta<Accion[]>()
 cargando.value = true
 const errores = reactive<{ nombre?: string; segmento?: string }>({})
 const esqueleto = useEsqueleto(() => cargando.value)
-const formulario = ref(false)
-const nombreNuevo = ref('')
-const segmentoId = ref<number | null>(null)
+const formulario = ref<{ id: number | null; nombre: string; segmentoId: number | null } | null>(
+  null,
+)
 const segmentos = ref<SegmentoMora[]>([])
 const {
   cargando: cargandoSegmentos,
@@ -35,7 +36,7 @@ const {
   ejecutar: consultarSegmentos,
   detener: detenerSegmentos,
 } = useConsulta<SegmentoMora[]>()
-const creando = ref(false)
+const guardandoFormulario = ref(false)
 const errorFormulario = ref('')
 const mensaje = ref('')
 async function cargar() {
@@ -46,7 +47,13 @@ async function cargar() {
   if (datos) acciones.value = datos
 }
 async function cambiarEstado(accion: Accion) {
-  if (!puedeAdministrar.value || guardando.value.has(accion.id)) return
+  if (
+    !puedeAdministrar.value ||
+    guardando.value.has(accion.id) ||
+    formulario.value?.id === accion.id
+  ) {
+    return
+  }
   // Si mientras tanto se recarga la lista o se sale de la pantalla, se descarta el resultado.
   const contexto = vigente()
   guardando.value.add(accion.id)
@@ -73,50 +80,76 @@ async function cargarSegmentos() {
   )
   if (datos) segmentos.value = datos
 }
-function abrirFormulario() {
-  if (!puedeAdministrar.value || creando.value) return
-  nombreNuevo.value = ''
-  segmentoId.value = null
+function abrirFormulario(accion?: Accion) {
+  if (!puedeAdministrar.value || formulario.value || (accion && guardando.value.has(accion.id))) {
+    return
+  }
+  const asignados = accion?.segmentos ?? []
+  formulario.value = {
+    id: accion?.id ?? null,
+    nombre: accion?.nombre ?? '',
+    segmentoId: asignados.length === 1 ? asignados[0]!.id : null,
+  }
   errorFormulario.value = ''
   mensaje.value = ''
-  formulario.value = true
   errores.nombre = errores.segmento = undefined
   cargarSegmentos()
 }
-function cancelarCreacion() {
-  if (creando.value) return
+function cerrarFormulario() {
+  if (guardandoFormulario.value) return
   detenerSegmentos()
-  formulario.value = false
-  nombreNuevo.value = ''
-  segmentoId.value = null
+  formulario.value = null
   errorFormulario.value = ''
 }
-async function guardarNueva() {
-  if (!puedeAdministrar.value || creando.value) return
-  const nombre = nombreNuevo.value.trim()
+async function guardarFormulario() {
+  const actual = formulario.value
+  if (
+    !puedeAdministrar.value ||
+    !actual ||
+    guardandoFormulario.value ||
+    cargandoSegmentos.value ||
+    errorSegmentos.value
+  )
+    return
+
+  const { id, segmentoId } = actual
+  const nombre = actual.nombre.trim()
+  const segmento = segmentos.value.find((s) => s.id === segmentoId)
   errorFormulario.value = ''
   errores.nombre =
     !nombre || nombre.length > 100 ? 'Ingresá un nombre de hasta 100 caracteres.' : undefined
-  errores.segmento = !segmentos.value.some((s) => s.id === segmentoId.value)
-    ? 'Elegí un segmento de mora.'
-    : undefined
-  if (errores.nombre || errores.segmento) return
+  errores.segmento = segmento ? undefined : 'Elegí un segmento de mora.'
+  if (errores.nombre || !segmento) return
+
   const contexto = vigente()
-  creando.value = true
+  guardandoFormulario.value = true
   try {
-    const nueva = await crearAccion(nombre, segmentoId.value!)
+    const guardada =
+      id === null
+        ? await crearAccion(nombre, segmento.id)
+        : await editarAccion(id, nombre, segmento.id)
     if (contexto.aborted) return
-    acciones.value.push(nueva)
-    formulario.value = false
-    nombreNuevo.value = ''
-    segmentoId.value = null
-    mensaje.value = 'Acción creada correctamente.'
+    if (id === null) {
+      acciones.value.push(guardada)
+    } else {
+      const indice = acciones.value.findIndex((a) => a.id === id)
+      if (indice >= 0) acciones.value[indice] = guardada
+    }
+    formulario.value = null
+    mensaje.value =
+      id === null ? 'Acción creada correctamente.' : 'Acción actualizada correctamente.'
   } catch (e) {
-    if (!contexto.aborted) errorFormulario.value = mensajeDeError(e, 'No se pudo crear la acción.')
+    if (!contexto.aborted) {
+      errorFormulario.value = mensajeDeError(
+        e,
+        id === null ? 'No se pudo crear la acción.' : 'No se pudo editar la acción.',
+      )
+    }
   } finally {
-    creando.value = false
+    guardandoFormulario.value = false
   }
 }
+
 onMounted(cargar)
 </script>
 
@@ -128,7 +161,7 @@ onMounted(cargar)
         v-if="puedeAdministrar && !formulario && !cargando && !error"
         class="primario agregar"
         type="button"
-        @click="abrirFormulario"
+        @click="abrirFormulario()"
       >
         + Crear acción
       </button>
@@ -138,16 +171,16 @@ onMounted(cargar)
       v-enfocar
       v-if="formulario && puedeAdministrar"
       class="formulario"
-      @submit.prevent="guardarNueva"
+      @submit.prevent="guardarFormulario"
     >
-      <h3>Crear acción</h3>
-      <fieldset :disabled="creando">
+      <h3>{{ formulario.id === null ? 'Crear acción' : 'Editar acción' }}</h3>
+      <fieldset :disabled="guardandoFormulario">
         <div class="campos">
           <div>
             <label for="accion-nombre" class="requerido">Nombre</label
             ><input
               id="accion-nombre"
-              v-model="nombreNuevo"
+              v-model="formulario.nombre"
               required
               maxlength="100"
               :aria-invalid="!!errores.nombre"
@@ -161,7 +194,7 @@ onMounted(cargar)
             <label for="accion-segmento" class="requerido">Segmento de mora</label>
             <select
               id="accion-segmento"
-              v-model="segmentoId"
+              v-model="formulario.segmentoId"
               required
               :disabled="cargandoSegmentos || !!errorSegmentos"
               :aria-invalid="!!errores.segmento"
@@ -187,14 +220,27 @@ onMounted(cargar)
       <p v-else-if="!segmentos.length" class="ayuda">No hay segmentos de mora disponibles.</p>
       <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
       <div class="botones">
-        <button type="button" class="secundario" :disabled="creando" @click="cancelarCreacion">
+        <button
+          type="button"
+          class="secundario"
+          :disabled="guardandoFormulario"
+          @click="cerrarFormulario"
+        >
           Cancelar</button
         ><button
           type="submit"
           class="primario"
-          :disabled="creando || cargandoSegmentos || !!errorSegmentos || !segmentos.length"
+          :disabled="
+            guardandoFormulario || cargandoSegmentos || !!errorSegmentos || !segmentos.length
+          "
         >
-          {{ creando ? 'Guardando...' : 'Crear acción' }}
+          {{
+            guardandoFormulario
+              ? 'Guardando...'
+              : formulario.id === null
+                ? 'Crear acción'
+                : 'Guardar cambios'
+          }}
         </button>
       </div>
     </form>
@@ -233,25 +279,40 @@ onMounted(cargar)
           </p>
           <span v-if="guardando.has(accion.id)" role="status" class="ayuda">Guardando...</span>
         </div>
-        <button
-          type="button"
-          role="switch"
-          class="interruptor"
-          :class="{ encendido: accion.activo }"
-          :aria-checked="accion.activo"
-          :aria-label="`Estado de ${accion.nombre}`"
-          :disabled="!puedeAdministrar || guardando.has(accion.id)"
-          :title="
-            puedeAdministrar
-              ? accion.activo
-                ? 'Desactivar acción'
-                : 'Activar acción'
-              : 'Solo administradores pueden cambiar el estado'
-          "
-          @click="cambiarEstado(accion)"
-        >
-          <span class="perilla" />
-        </button>
+        <div class="acciones-fila">
+          <button
+            v-if="puedeAdministrar"
+            type="button"
+            class="editar"
+            :disabled="!!formulario || guardando.has(accion.id)"
+            :aria-label="`Editar ${accion.nombre}`"
+            @click="abrirFormulario(accion)"
+          >
+            Editar
+          </button>
+
+          <button
+            type="button"
+            role="switch"
+            class="interruptor"
+            :class="{ encendido: accion.activo }"
+            :aria-checked="accion.activo"
+            :aria-label="`Estado de ${accion.nombre}`"
+            :disabled="
+              !puedeAdministrar || guardando.has(accion.id) || formulario?.id === accion.id
+            "
+            :title="
+              puedeAdministrar
+                ? accion.activo
+                  ? 'Desactivar acción'
+                  : 'Activar acción'
+                : 'Solo administradores pueden cambiar el estado'
+            "
+            @click="cambiarEstado(accion)"
+          >
+            <span class="perilla" />
+          </button>
+        </div>
       </li>
     </ul>
   </section>
@@ -379,6 +440,24 @@ select {
 .error p {
   margin: 0 0 12px;
 }
+.acciones-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex-shrink: 0;
+}
+.editar {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: var(--texto-sm);
+}
+.editar:disabled {
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
 .interruptor-esqueleto {
   flex-shrink: 0;
   --radius-sm: 20px;

@@ -11,6 +11,7 @@ import {
 } from '../services/reporteService'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import EvolucionMensual from '../components/EvolucionMensual.vue'
+import ReporteGestiones from '../components/ReporteGestiones.vue'
 import { descargarArchivo } from '@/shared/utils/descarga'
 import {
   fechaHora,
@@ -402,6 +403,7 @@ function limpiar() {
       </section>
     </template>
     <EvolucionMensual v-if="datos?.evolucionMensual?.length" :filas="datos.evolucionMensual" />
+    <ReporteGestiones />
     <p class="pie">
       Los reportes consultan la base local. Para incorporar cambios de la Intendencia o SUCIVE,
       ejecutá la sincronización correspondiente.

@@ -26,3 +26,12 @@ export async function crearAccion(nombre: string, segmentoId: number): Promise<A
   const { data } = await http.post<Accion>('/acciones', { nombre, segmentoId })
   return data
 }
+
+export async function editarAccion(
+  id: number,
+  nombre: string,
+  segmentoId: number,
+): Promise<Accion> {
+  const { data } = await http.put<Accion>(`/acciones/${id}/datos`, { nombre, segmentoId })
+  return data
+}
