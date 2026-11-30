@@ -38,6 +38,13 @@
   --color-serie-secundaria: #6f86b3;
   --color-serie-clara: #a5bde0;
 
+  /* Categorías de gráficos: el orden evita colores vecinos difíciles de distinguir (daltonismo) */
+  --color-categoria-1: var(--color-primary);
+  --color-categoria-2: #00a3c4;
+  --color-categoria-3: #8e44ad;
+  --color-categoria-4: #f2a600;
+  --color-categoria-5: #ee7fac;
+
   /* Estados (usados por .text-success / .text-warning / .text-danger) */
   --color-success: var(--color-temprana);
   --color-warning: var(--color-inicial);

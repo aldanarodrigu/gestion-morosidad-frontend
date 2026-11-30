@@ -199,3 +199,37 @@ it('resume las respuestas y conserva la acción seleccionada al cambiar el perí
   expect(panel.get('[role="alert"]').text()).toContain('La fecha hasta')
   expect(api.obtenerReporteGestiones).toHaveBeenCalledTimes(2)
 })
+
+describe('gráfico circular de deuda por PadTipo', () => {
+ const tipos = ['CIU','CIR','PAT','COM','TGA','OBR','FER']
+ const conTipos = (nombres: string[]): ReporteCartera => ({
+  ...reporte,
+  totales: { ...reporte.totales, importe: nombres.length * 100 },
+  porTipo: nombres.map((tipo) => ({ tipo, cantidad: 2, importe: 100 })),
+ })
+ it('agrupa en el anillo los tipos sin color y los mantiene todos en la lista', async () => {
+  vi.mocked(api.obtenerReporte).mockResolvedValue(conTipos(tipos))
+  const w = montar(); await flushPromises()
+  expect(w.findAll('.grafico-tipos .porcion')).toHaveLength(6)
+  expect(w.findAll('.grafico-tipos .fila-tipo')).toHaveLength(7)
+  await w.findAll('.grafico-tipos .porcion')[5]!.trigger('pointerenter')
+  expect(w.get('.grafico-tipos .centro').text()).toContain('Otros (2)')
+  expect(w.get('.grafico-tipos .centro').text()).toContain('28,6 %')
+ })
+ it('conserva el color de cada tipo al filtrar', async () => {
+  vi.mocked(api.obtenerReporte).mockResolvedValueOnce(conTipos(tipos)).mockResolvedValueOnce(conTipos(['PAT']))
+  const w = montar(); await flushPromises()
+  const color = w.findAll('.grafico-tipos .porcion')[2]!.attributes('stroke')
+  await w.findAll('select')[0]!.setValue('SUCIVE'); await flushPromises()
+  expect(w.findAll('.grafico-tipos .porcion')).toHaveLength(1)
+  expect(w.get('.grafico-tipos .porcion').attributes('stroke')).toBe(color)
+ })
+ it('con un solo tipo dibuja el anillo completo y sin datos no lo dibuja', async () => {
+  vi.mocked(api.obtenerReporte).mockResolvedValueOnce(reporte).mockResolvedValueOnce(conTipos([]))
+  const w = montar(); await flushPromises()
+  expect(w.get('.grafico-tipos .porcion').attributes('d')!.match(/A /g)).toHaveLength(2)
+  await w.findAll('select')[0]!.setValue('SUCIVE'); await flushPromises()
+  expect(w.find('.grafico-tipos .porcion').exists()).toBe(false)
+  expect(w.get('.grafico-tipos').text()).toContain('No hay deuda pendiente')
+ })
+})

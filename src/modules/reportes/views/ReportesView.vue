@@ -11,6 +11,7 @@ import {
 } from '../services/reporteService'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import EvolucionMensual from '../components/EvolucionMensual.vue'
+import DeudaPorTipoGrafico from '../components/DeudaPorTipoGrafico.vue'
 import ReporteGestiones from '../components/ReporteGestiones.vue'
 import { descargarArchivo } from '@/shared/utils/descarga'
 import {
@@ -96,8 +97,22 @@ const porSegmento = computed(() =>
             : 'var(--color-text-light)',
   })),
 )
+const COLORES_TIPO = [1, 2, 3, 4, 5].map((n) => `var(--color-categoria-${n})`)
+// Cada PadTipo conserva su color al filtrar: los primeros en aparecer (los de mayor deuda) toman
+// los colores disponibles y el resto se agrupa en «Otros».
+const coloresPorTipo = reactive(new Map<string, string>())
+watch(datos, (reporte) => {
+  for (const { tipo } of reporte?.porTipo ?? []) {
+    if (coloresPorTipo.size >= COLORES_TIPO.length) break
+    const nombre = tipo ?? 'Sin PadTipo'
+    if (!coloresPorTipo.has(nombre)) coloresPorTipo.set(nombre, COLORES_TIPO[coloresPorTipo.size]!)
+  }
+})
 const porTipo = computed(() =>
-  (datos.value?.porTipo ?? []).map((t) => ({ ...t, tipo: t.tipo ?? 'Sin PadTipo' })),
+  (datos.value?.porTipo ?? []).map((t) => {
+    const tipo = t.tipo ?? 'Sin PadTipo'
+    return { ...t, tipo, color: coloresPorTipo.get(tipo) }
+  }),
 )
 const resumen = computed(() =>
   (datos.value?.resumen ?? []).map((g) => ({
@@ -308,33 +323,18 @@ function limpiar() {
           <section class="panel grafico grafico-tipos" aria-labelledby="tipo-titulo">
             <header>
               <h2 id="tipo-titulo">Deuda por PadTipo</h2>
-              <p>Tipos de padrón con mayor deuda en la selección</p>
+              <p>Participación de cada tipo de padrón en la deuda seleccionada</p>
             </header>
-            <div class="series-tipos">
-              <template v-if="!datos"
-                ><div v-for="n in 4" :key="n" class="fila-barra" aria-hidden="true">
-                  <div class="rotulo">
-                    <SkeletonBloque ancho="5em" /><SkeletonBloque ancho="7em" />
-                  </div>
-                  <div class="pista" />
-                  <div class="detalle-barra">
-                    <SkeletonBloque ancho="6em" /><SkeletonBloque ancho="6em" />
-                  </div></div
-              ></template>
-              <div v-for="tipo in porTipo" :key="tipo.tipo" class="fila-barra">
-                <div class="rotulo">
-                  <span>{{ tipo.tipo }}</span
-                  ><strong>{{ importe(tipo.importe) }}</strong>
-                </div>
-                <div class="pista" aria-hidden="true">
-                  <div :style="{ width: `${porcentaje(tipo.importe)}%` }" />
-                </div>
-                <div class="detalle-barra">
-                  <span>{{ formatoNumero(tipo.cantidad) }} padrones</span
-                  ><span>{{ porcentajeTexto(tipo.importe) }} del total</span>
-                </div>
+            <div v-if="!datos" class="esqueleto-tipos" aria-hidden="true">
+              <div class="esqueleto-anillo" />
+              <div v-for="n in 4" :key="n" class="rotulo">
+                <SkeletonBloque ancho="5em" /><SkeletonBloque ancho="7em" />
               </div>
             </div>
+            <DeudaPorTipoGrafico v-else :tipos="porTipo" :total="total" :colores="COLORES_TIPO" />
+            <p v-if="datos && !porTipo.length" class="nota-tipos">
+              No hay deuda pendiente para estos filtros.
+            </p>
             <p class="nota-tipos">
               La clasificación urbana/rural por PadTipo queda pendiente de confirmar.
             </p>
@@ -482,16 +482,18 @@ a:focus-visible {
   color: var(--color-text-secondary);
 }
 
-/* Distribuciones: tres columnas en pantallas anchas, dos en notebooks chicas, una en tablet vertical */
+/* Distribuciones: mora y origen apiladas junto a PadTipo, con la misma altura total.
+   En tablet PadTipo pasa abajo a todo el ancho y en celular queda una sola columna. */
 .distribuciones {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   gap: var(--spacing-md);
 }
 .columna-distribuciones,
 .columna-tipos {
-  display: contents;
+  display: grid;
+  gap: var(--spacing-md);
+  min-width: 0;
 }
 .grafico {
   display: flex;
@@ -513,7 +515,6 @@ a:focus-visible {
   font-size: var(--texto-base);
 }
 .series-mora,
-.series-tipos,
 .series-origen {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -562,6 +563,17 @@ i {
 .detalle-barra {
   color: var(--color-text-secondary);
   font-size: var(--texto-xs);
+}
+.esqueleto-tipos {
+  display: grid;
+  gap: 20px;
+}
+.esqueleto-anillo {
+  width: min(100%, 200px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border: 28px solid var(--color-esqueleto);
+  border-radius: 50%;
 }
 .nota-tipos {
   font-size: var(--texto-xs);
@@ -617,13 +629,16 @@ i {
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1023px) {
   .distribuciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .columna-distribuciones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 599px) {
-  .distribuciones,
+  .columna-distribuciones,
   .indicadores {
     grid-template-columns: 1fr;
   }

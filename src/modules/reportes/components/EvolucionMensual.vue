@@ -19,7 +19,7 @@ const formatoMes = new Intl.DateTimeFormat('es-UY', {
     </header>
 
     <div class="tabla-contenedor-datos">
-      <table class="tabla-datos" aria-labelledby="evolucion-titulo">
+      <table class="tabla-datos tabla-a-ras" aria-labelledby="evolucion-titulo">
         <thead>
           <tr>
             <th scope="col">Mes</th>
