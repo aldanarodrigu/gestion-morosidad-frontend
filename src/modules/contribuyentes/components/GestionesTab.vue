@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vEnfocar } from '@/shared/directives/enfocar'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { mensajeDeError, useConsulta } from '@/shared/composables/useConsulta'
 import AvisoCarga from '@/shared/components/esqueleto/AvisoCarga.vue'
 import SkeletonBloque from '@/shared/components/esqueleto/SkeletonBloque.vue'
@@ -54,6 +54,19 @@ const CAMPO_DEL_ERROR: Record<string, 'accion' | 'resultado' | 'observacion'> = 
 }
 const campoConError = computed(() => CAMPO_DEL_ERROR[errorFormulario.value])
 const mensaje = ref('')
+const raiz = ref<HTMLElement | null>(null)
+const confirmacion = ref<HTMLElement | null>(null)
+const avisoError = ref<HTMLElement | null>(null)
+const botonRegistrar = ref<HTMLButtonElement | null>(null)
+/**
+ * Lleva el foco (y la vista) a lo que se acaba de mostrar, salvo que el usuario ya esté en otra
+ * parte de la aplicación.
+ */
+async function enfocar(destino: () => HTMLElement | null) {
+  await nextTick()
+  const actual = document.activeElement
+  if (!actual || actual === document.body || raiz.value?.contains(actual)) destino()?.focus()
+}
 const desde = ref('')
 const hasta = ref('')
 const masAntiguasPrimero = ref(false)
@@ -115,7 +128,10 @@ function abrirFormulario() {
   limpiarFormulario()
   mensaje.value = ''
   formulario.value = true
-  accionId.value = acciones.value[0]?.id ?? null
+}
+function cancelar() {
+  limpiarFormulario()
+  void enfocar(() => botonRegistrar.value)
 }
 async function guardar() {
   if (guardando.value || !puedeRegistrar.value) return
@@ -139,7 +155,11 @@ async function guardar() {
       gestiones.value = [creada, ...gestiones.value]
       emit('cantidad', gestiones.value.length)
       limpiarFormulario()
+      // Sin filtros y con las más recientes primero, la gestión nueva queda siempre a la vista
+      limpiarFiltroFecha()
+      masAntiguasPrimero.value = false
       mensaje.value = 'Gestión registrada correctamente.'
+      void enfocar(() => confirmacion.value)
     }
     emit('registrada', id)
   } catch (e) {
@@ -147,6 +167,7 @@ async function guardar() {
       e,
       'No se pudo guardar la gestión. Revisá el historial antes de reintentar si se perdió la conexión.',
     )
+    void enfocar(() => avisoError.value)
   } finally {
     guardando.value = false
   }
@@ -168,7 +189,12 @@ function tributos(deuda: DeudaApi) {
 </script>
 
 <template>
-  <section class="gestiones" aria-label="Gestiones de la deuda" :aria-busy="cargando || undefined">
+  <section
+    ref="raiz"
+    class="gestiones"
+    aria-label="Gestiones de la deuda"
+    :aria-busy="cargando || undefined"
+  >
     <AvisoCarga :activo="cargando" texto="Cargando gestiones" />
     <!-- Con varias deudas, se elige acá mismo cuál gestionar (no hace falta volver a la cartera) -->
     <div v-if="deudas.length > 1" class="contexto-deuda">
@@ -179,7 +205,6 @@ function tributos(deuda: DeudaApi) {
           {{ descripcionDeuda(deuda) }}
         </option>
       </select>
-      <p v-if="deudaSeleccionada" class="ayuda historial-de">Historial gestiones de esta deuda</p>
     </div>
     <div v-else-if="deudaSeleccionada" class="contexto-deuda">
       <p class="ayuda">Deuda / padrón</p>
@@ -187,7 +212,6 @@ function tributos(deuda: DeudaApi) {
         CM {{ deudaSeleccionada.padron.cm }} · Padrón {{ deudaSeleccionada.padron.numeroPadron }} ·
         {{ tributos(deudaSeleccionada) }}
       </p>
-      <p class="ayuda">Historial gestiones de esta deuda</p>
     </div>
     <p v-if="!deudas.length" class="vacio">No hay deudas disponibles.</p>
     <p v-else-if="!deudaSeleccionada" class="vacio">
@@ -210,43 +234,13 @@ function tributos(deuda: DeudaApi) {
       <button type="button" class="secundario" @click="cargar">Reintentar</button>
     </div>
     <template v-else>
-      <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
-      <div v-if="gestiones.length > 1" class="filtro-fecha">
-        <label>Desde<input v-model="desde" type="date" :max="hasta || undefined" /></label>
-        <label>Hasta<input v-model="hasta" type="date" :min="desde || undefined" /></label>
-        <label
-          >Orden<select v-model="masAntiguasPrimero">
-            <option :value="false">Más recientes primero</option>
-            <option :value="true">Más antiguas primero</option>
-          </select></label
-        >
-        <button v-if="hayFiltroFecha" type="button" class="enlace" @click="limpiarFiltroFecha">
-          Quitar fechas
-        </button>
-      </div>
-      <ol v-if="gestionesVisibles.length" class="historial">
-        <li v-for="gestion in gestionesVisibles" :key="gestion.id" class="gestion">
-          <div class="gestion-titulo">
-            <strong>{{ gestion.accionNombre }}</strong>
-            <span class="tributos">{{
-              gestion.tributos.map((t) => t.descripcion || t.codigo).join(', ')
-            }}</span>
-            <span class="resultado" :class="gestion.resultado.toLowerCase()">{{
-              etiquetaResultado(gestion.resultado)
-            }}</span>
-          </div>
-          <p class="observacion">{{ gestion.observacion || 'Sin observaciones.' }}</p>
-          <p class="autor">
-            {{ gestion.usuarioNombre ? `Por ${gestion.usuarioNombre}` : 'Autor no registrado' }} ·
-            <time :datetime="gestion.fecha">{{ fecha(gestion.fecha) }}</time>
-          </p>
-        </li>
-      </ol>
-      <p v-else-if="gestiones.length" class="vacio">No hay gestiones entre esas fechas.</p>
-      <p v-else class="vacio">Todavía no se registraron gestiones para esta deuda.</p>
+      <p v-if="mensaje" ref="confirmacion" role="status" class="confirmacion" tabindex="-1">
+        {{ mensaje }}
+      </p>
       <button
         v-if="puedeRegistrar && !formulario && acciones.length"
-        class="enlace"
+        ref="botonRegistrar"
+        class="boton boton-primario registrar"
         type="button"
         @click="abrirFormulario"
       >
@@ -273,6 +267,7 @@ function tributos(deuda: DeudaApi) {
               :aria-invalid="campoConError === 'accion'"
               :aria-describedby="campoConError === 'accion' ? 'gestion-error' : undefined"
             >
+              <option disabled :value="null">Seleccioná una acción</option>
               <option v-for="accion in acciones" :key="accion.id" :value="accion.id">
                 {{ accion.nombre }}
               </option>
@@ -331,12 +326,18 @@ function tributos(deuda: DeudaApi) {
         >
           {{ errorFormulario }}
         </p>
-        <p v-else-if="errorFormulario && !campoConError" role="alert" class="error">
+        <p
+          v-else-if="errorFormulario && !campoConError"
+          ref="avisoError"
+          role="alert"
+          class="error"
+          tabindex="-1"
+        >
           {{ errorFormulario }}
         </p>
         <p class="aviso-obligatorios">Los campos con * son obligatorios.</p>
         <div class="botones">
-          <button type="button" class="secundario" :disabled="guardando" @click="limpiarFormulario">
+          <button type="button" class="secundario" :disabled="guardando" @click="cancelar">
             Cancelar
           </button>
           <button type="submit" class="primario" :disabled="guardando">
@@ -344,6 +345,40 @@ function tributos(deuda: DeudaApi) {
           </button>
         </div>
       </form>
+      <h3 class="titulo-historial">Historial de gestiones de esta deuda</h3>
+      <div v-if="gestiones.length > 1" class="filtro-fecha">
+        <label>Desde<input v-model="desde" type="date" :max="hasta || undefined" /></label>
+        <label>Hasta<input v-model="hasta" type="date" :min="desde || undefined" /></label>
+        <label
+          >Orden<select v-model="masAntiguasPrimero">
+            <option :value="false">Más recientes primero</option>
+            <option :value="true">Más antiguas primero</option>
+          </select></label
+        >
+        <button v-if="hayFiltroFecha" type="button" class="enlace" @click="limpiarFiltroFecha">
+          Quitar fechas
+        </button>
+      </div>
+      <ol v-if="gestionesVisibles.length" class="historial">
+        <li v-for="gestion in gestionesVisibles" :key="gestion.id" class="gestion">
+          <div class="gestion-titulo">
+            <strong>{{ gestion.accionNombre }}</strong>
+            <span class="tributos">{{
+              gestion.tributos.map((t) => t.descripcion || t.codigo).join(', ')
+            }}</span>
+            <span class="resultado" :class="gestion.resultado.toLowerCase()">{{
+              etiquetaResultado(gestion.resultado)
+            }}</span>
+          </div>
+          <p class="observacion">{{ gestion.observacion || 'Sin observaciones.' }}</p>
+          <p class="autor">
+            {{ gestion.usuarioNombre ? `Por ${gestion.usuarioNombre}` : 'Autor no registrado' }} ·
+            <time :datetime="gestion.fecha">{{ fecha(gestion.fecha) }}</time>
+          </p>
+        </li>
+      </ol>
+      <p v-else-if="gestiones.length" class="vacio">No hay gestiones entre esas fechas.</p>
+      <p v-else class="vacio">Todavía no se registraron gestiones para esta deuda.</p>
     </template>
   </section>
 </template>
@@ -358,9 +393,6 @@ function tributos(deuda: DeudaApi) {
 .contexto-deuda {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--color-border);
-}
-.historial-de {
-  margin-top: 8px;
 }
 label {
   display: block;
@@ -377,7 +409,9 @@ textarea {
   resize: vertical;
   min-height: 95px;
 }
-button:focus-visible {
+button:focus-visible,
+.confirmacion:focus-visible,
+.error:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
@@ -476,6 +510,14 @@ h3 {
   gap: 10px;
   margin-top: 16px;
 }
+/* Acción principal de la pestaña */
+.registrar {
+  align-self: flex-start;
+}
+.titulo-historial {
+  margin: 0;
+  font-weight: 600;
+}
 .enlace {
   align-self: flex-start;
   padding: 0;
@@ -500,6 +542,10 @@ h3 {
   margin: 0;
 }
 @media (max-width: 599px) {
+  .registrar {
+    width: 100%;
+    min-height: 44px;
+  }
   .campos {
     grid-template-columns: 1fr;
   }

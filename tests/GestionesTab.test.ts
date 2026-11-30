@@ -103,7 +103,7 @@ describe('historial y registro de gestiones', () => {
     await flushPromises()
     expect(api.obtenerGestiones).not.toHaveBeenCalled()
     expect(w.text()).toContain('Elegí arriba la deuda o el padrón')
-    expect(w.find('.enlace').exists()).toBe(false)
+    expect(w.find('.registrar').exists()).toBe(false)
     w.unmount()
   })
   it('usa la única deuda disponible cuando se abre el detalle sin contexto', async () => {
@@ -139,7 +139,8 @@ describe('historial y registro de gestiones', () => {
     )
     const w = montar()
     await flushPromises()
-    await w.get('.enlace').trigger('click')
+    await w.get('.registrar').trigger('click')
+    await w.get('#gestion-accion').setValue('2')
     await w.get('#gestion-resultado').setValue('EXITOSA')
     await w.get('#gestion-observacion').setValue('Nueva nota')
     await w.get('form').trigger('submit')
@@ -164,7 +165,8 @@ describe('historial y registro de gestiones', () => {
     vi.mocked(api.guardarGestion).mockRejectedValue(new Error('Sin conexión'))
     const w = montar()
     await flushPromises()
-    await w.get('.enlace').trigger('click')
+    await w.get('.registrar').trigger('click')
+    await w.get('#gestion-accion').setValue('2')
     await w.get('#gestion-resultado').setValue('PENDIENTE')
     await w.get('#gestion-observacion').setValue('Conservar nota')
     await w.get('form').trigger('submit')
@@ -177,7 +179,7 @@ describe('historial y registro de gestiones', () => {
   it('cancelar no envía ni agrega gestiones', async () => {
     const w = montar()
     await flushPromises()
-    await w.get('.enlace').trigger('click')
+    await w.get('.registrar').trigger('click')
     await w.get('form button[type="button"]').trigger('click')
     expect(api.guardarGestion).not.toHaveBeenCalled()
     expect(w.find('form').exists()).toBe(false)
@@ -188,7 +190,7 @@ describe('historial y registro de gestiones', () => {
     const w = montar()
     await flushPromises()
     expect(w.text()).toContain('No hay acciones disponibles')
-    expect(w.find('.enlace').exists()).toBe(false)
+    expect(w.find('.registrar').exists()).toBe(false)
     w.unmount()
   })
   it('un fallo al cargar muestra reintento y no un historial vacío engañoso', async () => {
@@ -205,7 +207,7 @@ describe('historial y registro de gestiones', () => {
     localStorage.setItem('user', JSON.stringify({ id: 1, username: 'usuario', roles: [rol] }))
     const w = montar()
     await flushPromises()
-    expect(w.find('.enlace').exists()).toBe(false)
+    expect(w.find('.registrar').exists()).toBe(false)
     expect(w.find('form').exists()).toBe(false)
     expect(api.guardarGestion).not.toHaveBeenCalled()
     w.unmount()
@@ -217,9 +219,95 @@ describe('historial y registro de gestiones', () => {
     )
     const w = montar()
     await flushPromises()
-    expect(w.find('.enlace').exists()).toBe(true)
-    await w.get('.enlace').trigger('click')
+    expect(w.find('.registrar').exists()).toBe(true)
+    await w.get('.registrar').trigger('click')
     expect(w.find('form').exists()).toBe(true)
+    w.unmount()
+  })
+})
+
+describe('registrar: lugar, foco y acción elegida', () => {
+  const conFecha = (id: number, fecha: string) => ({ ...gestion(10), id, fecha })
+  async function abrir() {
+    const w = mount(GestionesTab, {
+      props: { deudas, deudaInicialId: 10 },
+      global: { plugins: [createPinia()] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await w.get('.registrar').trigger('click')
+    await flushPromises()
+    return w
+  }
+  async function completar(w: Awaited<ReturnType<typeof abrir>>) {
+    await w.get('#gestion-accion').setValue('2')
+    await w.get('#gestion-resultado').setValue('RESPONDIO')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+  }
+
+  it('el botón principal y el formulario van antes del historial', async () => {
+    const w = montar()
+    await flushPromises()
+    const antes = (selector: string) =>
+      w.get(selector).element.compareDocumentPosition(w.get('.historial').element) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+    expect(w.get('.registrar').classes()).toContain('boton-primario')
+    expect(antes('.registrar')).toBeTruthy()
+    await w.get('.registrar').trigger('click')
+    expect(antes('form')).toBeTruthy()
+    w.unmount()
+  })
+  it('no preselecciona la acción, aunque haya una sola, y la exige al guardar', async () => {
+    const w = await abrir()
+    const accion = w.get<HTMLSelectElement>('#gestion-accion')
+    expect(accion.element.selectedOptions[0]?.text).toBe('Seleccioná una acción')
+    await w.get('#gestion-resultado').setValue('RESPONDIO')
+    await w.get('form').trigger('submit')
+    expect(w.get('#gestion-error').text()).toBe('Seleccioná una acción.')
+    expect(api.guardarGestion).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it('al guardar enfoca la confirmación y deja la nueva gestión primera, sin filtros', async () => {
+    vi.mocked(api.obtenerGestiones).mockResolvedValue([
+      conFecha(1, '2026-09-01T10:00:00'),
+      conFecha(2, '2026-10-01T10:00:00'),
+    ])
+    vi.mocked(api.guardarGestion).mockResolvedValue({
+      ...conFecha(99, '2026-11-30T10:00:00'),
+      observacion: 'Recién registrada',
+    })
+    const w = await abrir()
+    await w.findAll('.filtro-fecha input')[1]!.setValue('2026-09-30')
+    await w.get('.filtro-fecha select').setValue('true')
+    await completar(w)
+    expect(document.activeElement).toBe(w.get('.confirmacion').element)
+    expect(w.findAll('.observacion').map((o) => o.text())[0]).toBe('Recién registrada')
+    expect(w.findAll('.gestion')).toHaveLength(3)
+    w.unmount()
+  })
+  it('al cancelar vuelve al botón y, si falla el guardado, enfoca el error', async () => {
+    vi.mocked(api.guardarGestion).mockRejectedValue(new Error('Sin conexión'))
+    const w = await abrir()
+    await completar(w)
+    expect(document.activeElement).toBe(w.get('form .error').element)
+    await w.get('form button[type="button"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.get('.registrar').element)
+    w.unmount()
+  })
+  it('no quita el foco si el usuario ya pasó a otra parte de la aplicación', async () => {
+    let terminar!: (g: GestionResponse) => void
+    vi.mocked(api.guardarGestion).mockReturnValue(new Promise((r) => (terminar = r)))
+    const otro = document.body.appendChild(document.createElement('button'))
+    const w = await abrir()
+    await completar(w)
+    otro.focus()
+    terminar({ ...gestion(10), id: 99 })
+    await flushPromises()
+    expect(w.find('.confirmacion').exists()).toBe(true)
+    expect(document.activeElement).toBe(otro)
+    otro.remove()
     w.unmount()
   })
 })
