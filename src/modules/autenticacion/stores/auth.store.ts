@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { authService } from '../services/auth.service'
 import type { LoginRequest } from '../types'
 import { http } from '@/shared/api/http'
+import { borrarBorradores } from '@/modules/seguimiento/utils/almacenBorradores'
 
 interface UsuarioSesion {
   id: number
@@ -50,6 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(credentials: LoginRequest) {
     const { token: t, ...datos } = await authService.login(credentials)
+    borrarBorradores(datos.id)
     token.value = t
     user.value = datos
     localStorage.setItem('token', t)
@@ -63,6 +65,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    borrarBorradores()
   }
 
   return {

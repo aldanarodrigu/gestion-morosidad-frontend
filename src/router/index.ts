@@ -74,7 +74,7 @@ const router = createRouter({
               path: 'seguimiento',
               name: 'seguimiento-cuentas',
               meta: { titulo: 'Seguimiento de cuentas' },
-              component: () => import('@/modules/comparacion/views/ComparacionCarteraView.vue'),
+              component: () => import('@/modules/seguimiento/views/SeguimientoView.vue'),
             },
           ],
         },

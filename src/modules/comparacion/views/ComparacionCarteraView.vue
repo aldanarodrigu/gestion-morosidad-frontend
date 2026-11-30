@@ -8,7 +8,6 @@ import {
   obtenerCaptura,
   crearCaptura,
   claveCuenta,
-  validarCuenta,
 } from '../services/capturaService'
 import type {
   CapturaResumen,
@@ -16,7 +15,10 @@ import type {
   CuentaCaptura,
   OrigenCaptura,
 } from '../services/capturaService'
-import { isAxiosError } from 'axios'
+import SelectorCuentas from '@/modules/seguimiento/components/SelectorCuentas.vue'
+import DialogoConfirmacion from '@/shared/components/DialogoConfirmacion.vue'
+import { useBorradoresStore } from '@/modules/seguimiento/stores/borradores.store'
+import { textoCambio, textoEstado } from '../utils/cambios'
 import ResumenCambiosGrafico from '../components/ResumenCambiosGrafico.vue'
 import ComparacionSaldosGrafico from '../components/ComparacionSaldosGrafico.vue'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
@@ -48,21 +50,14 @@ const {
   ejecutar: consultarComparacion,
   detener: detenerComparacion,
 } = useConsulta<[CapturaDetalle, CapturaDetalle]>()
-const {
-  cargando: validandoCuenta,
-  error: errorCuenta,
-  ejecutar: consultarCuenta,
-  detener: detenerValidacion,
-} = useConsulta<true>()
 const esqueletoLista = useEsqueleto(() => cargando.value)
 const esqueletoComparacion = useEsqueleto(() => cargandoComparacion.value)
 const guardando = ref(false)
 const errorCaptura = ref('')
-const creando = ref(false)
-const seleccion = ref<CuentaCaptura[]>([])
-const nombreCaptura = ref('')
-const nuevoCm = ref('')
-const nuevoOrigen = ref<OrigenCaptura>('INTENDENCIA')
+// Lo que se está armando se conserva al cambiar de pantalla o recargar
+const borradores = useBorradoresStore()
+const validandoCuenta = ref(false)
+const confirmandoDescarte = ref(false)
 const mensajeCaptura = ref('')
 const mensaje = mensajeDeError
 watch(
@@ -103,60 +98,44 @@ async function cargarComparacion() {
 }
 watch([anterior, posterior], cargarComparacion)
 onMounted(cargarLista)
-// Al cambiar el CM, el origen o cerrar el formulario, la validación en curso deja de importar
-watch([nuevoCm, nuevoOrigen, creando], detenerValidacion)
 function nuevaCaptura() {
-  nombreCaptura.value = ''
-  seleccion.value = []
+  if (borradores.captura) return
   errorCaptura.value = ''
   mensajeCaptura.value = ''
-  nuevoCm.value = cm.value
-  nuevoOrigen.value = origen.value || 'INTENDENCIA'
-  creando.value = true
+  borradores.captura = { nombre: '', cuentas: [] }
 }
-async function agregarCuenta() {
-  if (guardando.value || validandoCuenta.value) return
-  const c = { cm: nuevoCm.value.trim(), origen: nuevoOrigen.value }
-  errorCuenta.value = ''
-  if (!c.cm || seleccion.value.length >= 100) return
-  if (seleccion.value.some((s) => claveCuenta(s) === claveCuenta(c))) {
-    errorCuenta.value = 'Ese CM ya está agregado para el origen seleccionado.'
-    return
-  }
-  const valida = await consultarCuenta(
-    async (signal) => {
-      await validarCuenta(c, signal)
-      return true as const
-    },
-    (e) =>
-      isAxiosError(e) && e.response?.status === 404
-        ? `No existe el CM ${c.cm} en ${nombreOrigen(c.origen)}.`
-        : mensaje(e, 'No se pudo validar el CM. Intentá nuevamente.'),
-  )
-  if (!valida || !creando.value) return
-  seleccion.value.push(c)
-  nuevoCm.value = ''
+function cancelarCaptura() {
+  const b = borradores.captura
+  if (b && (b.nombre.trim() || b.cuentas.length)) confirmandoDescarte.value = true
+  else descartarCaptura()
+}
+function descartarCaptura() {
+  confirmandoDescarte.value = false
+  borradores.captura = null
 }
 async function guardar() {
+  const borrador = borradores.captura
   if (
+    !borrador ||
     guardando.value ||
     validandoCuenta.value ||
-    !seleccion.value.length ||
-    !nombreCaptura.value.trim()
+    !borrador.cuentas.length ||
+    !borrador.nombre.trim()
   )
     return
   guardando.value = true
   errorCaptura.value = ''
   try {
     const captura = await crearCaptura(
-      nombreCaptura.value.trim(),
-      seleccion.value.map((c) => ({ ...c })),
+      borrador.nombre.trim(),
+      borrador.cuentas.map(({ cm, origen }) => ({ cm, origen })),
     )
+    // Ya se guardó: si después falla la lista, no queda un borrador que invite a repetirla
+    if (borradores.captura === borrador) borradores.captura = null
     const anteriorId = posterior.value
     await cargarLista()
     posterior.value = captura.id
     if (anteriorId) anterior.value = anteriorId
-    creando.value = false
     mensajeCaptura.value = `Captura «${captura.nombre}» guardada con ${captura.cuentas.length} CM. Podés consultarla después de reiniciar la aplicación.`
   } catch (e) {
     errorCaptura.value = mensaje(
@@ -233,27 +212,6 @@ const sinDeuda = computed(
 const dinero = importe
 const fecha = fechaHora
 const variacion = (n: number) => `${n > 0 ? '+' : ''}${dinero(n)}`
-function cambio(a: number, b: number) {
-  return a === 0 && b > 0
-    ? 'Deuda pendiente nueva'
-    : a > 0 && b === 0
-      ? 'Sin deuda pendiente'
-      : b < a
-        ? 'Saldo disminuyó'
-        : b > a
-          ? 'Saldo aumentó'
-          : 'Saldo sin cambios'
-}
-function estadoTexto(valor: string) {
-  const etiquetas: Record<string, string> = {
-    PENDIENTE: 'Pendiente',
-    CANCELADA: 'Cancelada',
-    EN_CONVENIO: 'En convenio',
-    FUERA_PERIODO: 'Fuera del período de gestión',
-    SIN_DEUDA_PENDIENTE: 'Sin deuda pendiente',
-  }
-  return etiquetas[valor] ?? valor
-}
 function limpiar() {
   origen.value = ''
   cm.value = ''
@@ -325,9 +283,10 @@ function limpiar() {
           de los datos.
         </p>
         <button
+          v-if="!borradores.captura"
           class="nueva boton"
           type="button"
-          :disabled="guardando || validandoCuenta"
+          :disabled="guardando"
           @click="nuevaCaptura"
         >
           Nueva captura
@@ -336,7 +295,7 @@ function limpiar() {
     </template>
     <form
       v-enfocar
-      v-if="creando"
+      v-if="borradores.captura"
       class="panel crear-captura"
       aria-label="Crear captura"
       @submit.prevent="guardar"
@@ -346,55 +305,26 @@ function limpiar() {
         <label
           ><span class="requerido">Nombre de la captura</span
           ><input
-            v-model="nombreCaptura"
+            v-model="borradores.captura.nombre"
             maxlength="100"
             required
             placeholder="Ej.: Seguimiento de noviembre"
         /></label>
-        <div class="filtros">
-          <label
-            >Origen<select v-model="nuevoOrigen">
-              <option value="INTENDENCIA">Intendencia</option>
-              <option value="SUCIVE">SUCIVE</option>
-            </select></label
-          ><label
-            >CM<input
-              v-model="nuevoCm"
-              placeholder="Ingresá el CM"
-              :aria-invalid="!!errorCuenta"
-              aria-describedby="error-cuenta"
-              @keydown.enter.prevent="agregarCuenta" /></label
-          ><button
-            type="button"
-            :disabled="validandoCuenta || !nuevoCm.trim() || seleccion.length >= 100"
-            @click="agregarCuenta"
-          >
-            {{ validandoCuenta ? 'Validando...' : 'Agregar CM' }}
-          </button>
-        </div>
-        <p v-if="errorCuenta" id="error-cuenta" role="alert" class="error">{{ errorCuenta }}</p>
-        <p>
-          Agregá los CM a incluir. Cada CM se valida en la base local antes de añadirlo. Hasta 100
-          CM por captura.
-        </p>
-        <ul class="seleccion">
-          <li v-for="c in seleccion" :key="claveCuenta(c)">
-            {{ nombreOrigen(c.origen) }} · CM {{ c.cm
-            }}<button
-              type="button"
-              :aria-label="`Quitar CM ${c.cm} de ${c.origen}`"
-              @click="seleccion = seleccion.filter((s) => claveCuenta(s) !== claveCuenta(c))"
-            >
-              Quitar
-            </button>
-          </li>
-        </ul>
-        <p>{{ seleccion.length }} CM seleccionados. Ningún CM se incluye automáticamente.</p>
+        <SelectorCuentas
+          v-model="borradores.captura.cuentas"
+          v-model:validando="validandoCuenta"
+          :origen-inicial="origen || 'INTENDENCIA'"
+          :texto-inicial="cm"
+        />
         <div class="botones-captura">
-          <button type="button" @click="creando = false">Cancelar</button
+          <button type="button" @click="cancelarCaptura">Cancelar</button
           ><button
             type="submit"
-            :disabled="validandoCuenta || !seleccion.length || !nombreCaptura.trim()"
+            :disabled="
+              validandoCuenta ||
+              !borradores.captura.cuentas.length ||
+              !borradores.captura.nombre.trim()
+            "
           >
             {{ guardando ? 'Guardando...' : 'Guardar captura' }}
           </button>
@@ -402,6 +332,17 @@ function limpiar() {
       </fieldset>
       <p v-if="errorCaptura" role="alert" class="error">{{ errorCaptura }}</p>
     </form>
+    <DialogoConfirmacion
+      :abierto="confirmandoDescarte"
+      titulo="Descartar captura"
+      texto-confirmar="Descartar"
+      texto-cancelar="Seguir editando"
+      clase-confirmar="confirmar-descarte"
+      @confirmar="descartarCaptura"
+      @cancelar="confirmandoDescarte = false"
+    >
+      <p>Se van a perder el nombre y las cuentas que elegiste.</p>
+    </DialogoConfirmacion>
     <p v-if="mensajeCaptura" role="status" class="confirmacion">{{ mensajeCaptura }}</p>
     <AvisoCarga
       :activo="cargando || cargandoComparacion"
@@ -597,11 +538,11 @@ function limpiar() {
                         nueva: Number(c.antes.importe) === 0 && Number(c.despues.importe) > 0,
                         'sin-cambios': c.diferencia === 0,
                       }"
-                      >{{ cambio(Number(c.antes.importe), Number(c.despues.importe)) }}</span
+                      >{{ textoCambio(Number(c.antes.importe), Number(c.despues.importe)) }}</span
                     >
                     <small v-if="c.antes.estado !== c.despues.estado"
-                      >{{ estadoTexto(c.antes.estado) }} →
-                      {{ estadoTexto(c.despues.estado) }}</small
+                      >{{ textoEstado(c.antes.estado) }} →
+                      {{ textoEstado(c.despues.estado) }}</small
                     >
                     <small v-if="c.antes.segmento !== c.despues.segmento"
                       >{{ c.antes.segmento || 'Sin segmento' }} →
@@ -763,18 +704,6 @@ h2 {
 .confirmacion {
   font-size: var(--texto-sm);
   color: var(--color-text-secondary);
-}
-.seleccion {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.seleccion li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 6px 0;
-  font-size: var(--texto-base);
 }
 .botones-captura {
   display: flex;

@@ -66,6 +66,25 @@ API_PROXY_TARGET=http://localhost:9080 npm run dev
 Cada subseccion tiene su propia direccion. `/comparar-cartera` y `/configuracion` redirigen a las
 nuevas. Las subsecciones se definen en `src/router/index.ts` y se muestran con `SeccionLayout.vue`.
 
+## Seguimiento de cuentas
+
+**Reportes > Seguimiento de cuentas** tiene dos vistas:
+
+- **Mis grupos**: grupos privados de hasta 100 cuentas (origen + CM). Al entrar se abre el ultimo
+  usado; al elegir otro en la lista se muestra enseguida. Compara cada cuenta desde la primera captura del grupo que la incluye
+  con los datos de la ultima sincronizacion, sin guardar otra captura. Las cuentas fuera de periodo
+  o que ya no existen se muestran aparte y no suman. `?grupo=ID` abre un grupo propio.
+- **Comparar capturas** (`?vista=capturas`): comparacion manual entre dos capturas. Los enlaces con
+  `?cm=...&origen=...` abren esta vista.
+
+`SelectorCuentas.vue` busca por CM, nombre, documento, matricula o padron (desde 3 caracteres, con
+300 ms de espera) y permite agregar un CM exacto. `AgregarPorFecha.vue` suma cuentas con deuda segun su
+inicio, con los mismos filtros que Cartera; la lista queda fija y mantiene el limite de 100. Las
+capturas de un grupo llevan su nombre y las ven todos los usuarios. Lo que todavia no se guardo queda en
+`sessionStorage`, separado por usuario: solo el nombre escrito y los pares origen-CM. Se borra al
+guardar, descartar o cerrar sesion. Requiere los endpoints `/api/cuentas` y
+`/api/grupos-seguimiento` del backend, que se actualiza primero.
+
 ## Gestiones
 
 El detalle del contribuyente incluye un historial **por deuda**, el padrón/CM como dato fijo y

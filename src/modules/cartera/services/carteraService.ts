@@ -87,6 +87,7 @@ function mapearDeuda(deuda: DeudaApi): CarteraItem {
     tributo: deuda.tributos.map((tributo) => tributo.descripcion || tributo.codigo).join(', '),
     codigosTributo: deuda.tributos.map((tributo) => tributo.codigo),
     deuda: Number(deuda.importe),
+    deudaDesde: deuda.deudaDesde,
     diasVencido: deuda.diasAtraso ?? 0,
     segmento: deuda.segmentoMora?.nombre ?? 'Sin segmento',
     convenio: deuda.convenio,

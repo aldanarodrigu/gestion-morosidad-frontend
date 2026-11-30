@@ -1,5 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '../src/modules/autenticacion/stores/auth.store'
+import { useBorradoresStore } from '../src/modules/seguimiento/stores/borradores.store'
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import Comparacion from '../src/modules/comparacion/views/ComparacionCarteraView.vue'
 import * as api from '../src/modules/comparacion/services/capturaService'
@@ -9,12 +12,15 @@ vi.mock('vue-router', () => ({ useRoute: () => route }))
 vi.mock('../src/modules/comparacion/services/capturaService', async (original) => ({
  ...(await original<typeof import('../src/modules/comparacion/services/capturaService')>()), listarCapturas: vi.fn(), obtenerCaptura: vi.fn(), crearCaptura: vi.fn(), validarCuenta: vi.fn(),
 }))
+vi.mock('../src/modules/seguimiento/services/seguimientoService', () => ({ buscarCuentas: vi.fn().mockResolvedValue([]) }))
 enableAutoUnmount(afterEach)
 const cuenta = (cm: string, importe: number, origen: 'INTENDENCIA' | 'SUCIVE' = 'INTENDENCIA'): EstadoCuenta => ({ cm, origen, importe, numeroPadron:'00042',tipoPadron:'CIU',nombre:'Persona',documento:'90000001',estado:importe ? 'PENDIENTE':'SIN_DEUDA_PENDIENTE',segmento:null,fechaSincronizacion:'2026-10-27T12:00:00',fechaUltimoCobro:null,importeUltimoCobro:null })
 let antes: CapturaDetalle
 let despues: CapturaDetalle
 beforeEach(() => {
  vi.resetAllMocks(); route.query = {}
+ sessionStorage.clear(); localStorage.clear(); setActivePinia(createPinia())
+ useAuthStore().user = { id: 1, username: 'analista', roles: ['ANALISTA'] }
  vi.mocked(api.validarCuenta).mockResolvedValue(undefined)
  antes={id:1,nombre:'Primera',fecha:'2026-11-01T12:00:00',usuario:'admin',cuentas:[cuenta('1001',100),cuenta('1001',200,'SUCIVE'),cuenta('1002',0)]}
  despues={id:2,nombre:'Segunda',fecha:'2026-11-03T12:00:00',usuario:'analista',cuentas:[cuenta('1001',50),cuenta('1001',0,'SUCIVE'),cuenta('1002',80)]}
@@ -58,7 +64,7 @@ describe('capturas reales', () => {
   expect(w.get('form button[type="submit"]').attributes('disabled')).toBeDefined()
   await w.get('form input[maxlength="100"]').setValue('Seguimiento')
   await w.get('form select').setValue('SUCIVE')
-  await w.get('form input[placeholder="Ingresá el CM"]').setValue(' 1001 ')
+  await w.get('form input[role="combobox"]').setValue(' 1001 ')
   await w.findAll('form button').find(b=>b.text()==='Agregar CM')!.trigger('click')
   await w.get('form').trigger('submit'); await flushPromises()
   expect(api.crearCaptura).toHaveBeenCalledExactlyOnceWith('Seguimiento',[{cm:'1001',origen:'SUCIVE'}])
@@ -70,7 +76,7 @@ describe('capturas reales', () => {
   const w=mount(Comparacion); await flushPromises()
   await w.get('button.nueva').trigger('click')
   await w.get('form input[maxlength="100"]').setValue('Prueba')
-  await w.get('form input[placeholder="Ingresá el CM"]').setValue('1001')
+  await w.get('form input[role="combobox"]').setValue('1001')
   await w.findAll('form button').find(b=>b.text()==='Agregar CM')!.trigger('click')
   await w.get('form').trigger('submit'); await flushPromises()
   expect(w.get('form [role="alert"]').text()).toContain('No se pudo guardar')
@@ -101,7 +107,7 @@ describe('validación al agregar CM', () => {
  async function formulario() {
   const w=mount(Comparacion); await flushPromises()
   await w.get('button.nueva').trigger('click')
-  await w.get('form input[placeholder="Ingresá el CM"]').setValue('1001')
+  await w.get('form input[role="combobox"]').setValue('1001')
   return w
  }
  it('un CM inexistente no se agrega y muestra el error junto al campo', async () => {
@@ -130,7 +136,7 @@ describe('validación al agregar CM', () => {
   vi.mocked(api.validarCuenta).mockReturnValue(new Promise<void>(resolve=>{terminar=resolve}))
   const w=await formulario()
   await w.findAll('form button').find(b=>b.text()==='Agregar CM')!.trigger('click')
-  await w.get('form input[placeholder="Ingresá el CM"]').setValue('2002')
+  await w.get('form input[role="combobox"]').setValue('2002')
   terminar(); await flushPromises()
   expect(w.findAll('.seleccion li')).toHaveLength(0)
  })
@@ -140,5 +146,29 @@ describe('validación al agregar CM', () => {
   await w.findAll('form button').find(b=>b.text()==='Agregar CM')!.trigger('click'); await flushPromises()
   expect(w.get('#error-cuenta').text()).toContain('No se pudo validar')
   expect(w.findAll('.seleccion li')).toHaveLength(0)
+ })
+})
+
+describe('borrador de la captura', () => {
+ it('conserva nombre y cuentas al salir y volver, y no ofrece empezar otra encima', async () => {
+  const w=mount(Comparacion); await flushPromises()
+  await w.get('button.nueva').trigger('click')
+  await w.get('form input[maxlength="100"]').setValue('En curso')
+  await w.get('form input[role="combobox"]').setValue('1001')
+  await w.findAll('form button').find(b=>b.text()==='Agregar CM')!.trigger('click'); await flushPromises()
+  expect(w.find('button.nueva').exists()).toBe(false)
+  w.unmount()
+  const otra=mount(Comparacion); await flushPromises()
+  expect((otra.get('form input[maxlength="100"]').element as HTMLInputElement).value).toBe('En curso')
+  expect(otra.get('.seleccion').text()).toContain('1001')
+ })
+ it('pide confirmación antes de descartar', async () => {
+  const w=mount(Comparacion,{attachTo:document.body}); await flushPromises()
+  await w.get('button.nueva').trigger('click')
+  await w.get('form input[maxlength="100"]').setValue('En curso')
+  await w.findAll('form button').find(b=>b.text()==='Cancelar')!.trigger('click'); await flushPromises()
+  expect(useBorradoresStore().captura).not.toBeNull()
+  await w.get('.confirmar-descarte').trigger('click')
+  expect(useBorradoresStore().captura).toBeNull()
  })
 })

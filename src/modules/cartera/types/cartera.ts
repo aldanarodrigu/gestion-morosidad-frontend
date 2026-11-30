@@ -85,6 +85,8 @@ export interface CarteraItem {
   tributo: string
   codigosTributo: string[]
   deuda: number
+  /** Inicio de la deuda impaga más antigua. */
+  deudaDesde?: string | null
   diasVencido: number
   segmento: string
   convenio: boolean
