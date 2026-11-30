@@ -59,6 +59,35 @@ describe('historial y registro de gestiones', () => {
     expect(w.findAll('.gestion')).toHaveLength(1)
     w.unmount()
   })
+  it('filtra el historial por fecha y cambia el orden', async () => {
+    const conFecha = (id: number, fecha: string, nota: string) => ({
+      ...gestion(10, nota),
+      id,
+      fecha,
+    })
+    vi.mocked(api.obtenerGestiones).mockResolvedValue([
+      conFecha(1, '2026-09-01T10:00:00', 'Setiembre'),
+      conFecha(2, '2026-10-15T23:30:00', 'Octubre'),
+      conFecha(3, '2026-11-20T09:00:00', 'Noviembre'),
+    ])
+    const w = montar()
+    await flushPromises()
+    const notas = () => w.findAll('.observacion').map((p) => p.text())
+    expect(notas()).toEqual(['Noviembre', 'Octubre', 'Setiembre'])
+
+    const [desde, hasta] = w.findAll('.filtro-fecha input')
+    await desde!.setValue('2026-10-15')
+    await hasta!.setValue('2026-10-15')
+    expect(notas()).toEqual(['Octubre'])
+
+    await hasta!.setValue('2026-10-14')
+    expect(w.text()).toContain('No hay gestiones entre esas fechas.')
+
+    await w.get('.filtro-fecha .enlace').trigger('click')
+    await w.get('.filtro-fecha select').setValue('true')
+    expect(notas()).toEqual(['Setiembre', 'Octubre', 'Noviembre'])
+    w.unmount()
+  })
   it('abre el historial de la deuda elegida en cartera aunque no sea la primera', async () => {
     const w = mount(GestionesTab, {
       props: { deudas, deudaInicialId: 20 },
@@ -201,7 +230,12 @@ describe('selector de deuda o padrón', () => {
     await flushPromises()
     const select = w.get('#gestion-deuda')
     expect((select.element as HTMLSelectElement).value).toBe('')
-    expect(select.findAll('option').slice(1).map((o) => o.attributes('value'))).toEqual(deudas.map((d) => String(d.id)))
+    expect(
+      select
+        .findAll('option')
+        .slice(1)
+        .map((o) => o.attributes('value')),
+    ).toEqual(deudas.map((d) => String(d.id)))
     expect(w.text()).not.toContain('Volvé a la cartera')
 
     await select.setValue(String(deudas[1]!.id))
@@ -210,7 +244,10 @@ describe('selector de deuda o padrón', () => {
   })
 
   it('elegir la misma deuda no vuelve a emitir', async () => {
-    const w = mount(GestionesTab, { props: { deudas, deudaInicialId: 10 }, global: { plugins: [createPinia()] } })
+    const w = mount(GestionesTab, {
+      props: { deudas, deudaInicialId: 10 },
+      global: { plugins: [createPinia()] },
+    })
     await flushPromises()
     await w.get('#gestion-deuda').setValue('10')
     expect(w.emitted('seleccionar')).toBeUndefined()
@@ -218,7 +255,10 @@ describe('selector de deuda o padrón', () => {
   })
 
   it('con una sola deuda no muestra selector', async () => {
-    const w = mount(GestionesTab, { props: { deudas: [deudas[0]!] }, global: { plugins: [createPinia()] } })
+    const w = mount(GestionesTab, {
+      props: { deudas: [deudas[0]!] },
+      global: { plugins: [createPinia()] },
+    })
     await flushPromises()
     expect(w.find('#gestion-deuda').exists()).toBe(false)
     expect(w.get('.contexto-deuda').text()).toContain('CM')
