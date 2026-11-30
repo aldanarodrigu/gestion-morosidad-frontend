@@ -209,6 +209,7 @@ onScopeDispose(() => clearTimeout(timer))
                 :disabled="ocupada || guardando" /></label
             ><button
               type="submit"
+              class="boton boton-control"
               :disabled="ocupada || guardando || !anioValido || anioSeleccionado === guardado"
             >
               {{ guardando ? 'Guardando…' : 'Guardar período' }}
@@ -238,7 +239,7 @@ onScopeDispose(() => clearTimeout(timer))
               </select></label
             ><button
               type="button"
-              class="primario"
+              class="boton boton-primario boton-control"
               @click="iniciar"
               :disabled="ocupada || guardando || anioSeleccionado !== guardado"
             >
@@ -280,7 +281,7 @@ onScopeDispose(() => clearTimeout(timer))
             <button
               v-if="ocupada && !iniciando"
               type="button"
-              class="cancelar"
+              class="boton cancelar"
               :disabled="!puedeCancelar"
               @click="cancelar"
             >
@@ -330,7 +331,10 @@ onScopeDispose(() => clearTimeout(timer))
       </template>
       <p v-if="mensaje" role="status" class="exito">{{ mensaje }}</p>
       <div v-if="error" role="alert" class="error">
-        {{ error }} <button v-if="guardado === undefined" @click="cargar">Reintentar</button>
+        {{ error }}
+        <button v-if="guardado === undefined" type="button" class="boton" @click="cargar">
+          Reintentar
+        </button>
       </div>
     </template>
   </section>
@@ -374,29 +378,13 @@ label {
   font-size: var(--texto-sm);
   color: var(--color-text-secondary);
 }
-button {
-  padding: 9px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--texto-sm);
-}
 input {
   width: 150px;
-}
-button {
-  color: var(--color-primary);
 }
 .cancelar {
   margin-top: 12px;
   color: var(--color-tardia);
   border-color: var(--color-border);
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .resultado {
   padding: 16px;

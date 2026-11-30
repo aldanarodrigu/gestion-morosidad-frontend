@@ -98,13 +98,14 @@ function cerrarSesion() {
         <button
           v-if="auth.requiereCambioPassword"
           type="button"
+          class="boton"
           :disabled="guardando"
           @click="cerrarSesion"
         >
           Cerrar sesión
         </button>
         <RouterLink v-else-if="!guardando" :to="auth.inicio">Volver</RouterLink>
-        <button class="primario" type="submit" :disabled="guardando">
+        <button class="boton boton-primario" type="submit" :disabled="guardando">
           {{ guardando ? 'Guardando...' : 'Guardar contraseña' }}
         </button>
       </div>
@@ -146,14 +147,6 @@ fieldset {
 label {
   display: grid;
   gap: var(--spacing-xs);
-}
-button {
-  padding: 9px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
 }
 .acciones {
   display: flex;

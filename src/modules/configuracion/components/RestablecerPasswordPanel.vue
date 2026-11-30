@@ -74,13 +74,13 @@ function cerrar() {
             spellcheck="false"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button type="button" class="copiar" @click="copiar">Copiar</button>
+          <button type="button" class="boton boton-control copiar" @click="copiar">Copiar</button>
         </span>
       </label>
       <p v-if="copiado" role="status" class="ayuda">{{ copiado }}</p>
       <p v-if="vencimiento" class="vence">Vence el {{ vencimiento }}.</p>
       <div class="botones">
-        <button class="primario" type="button" @click="cerrar">Cerrar</button>
+        <button class="boton boton-primario" type="button" @click="cerrar">Cerrar</button>
       </div>
     </template>
     <template v-else>
@@ -89,8 +89,8 @@ function cerrar() {
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="botones">
-        <button type="button" :disabled="cargando" @click="cerrar">Cancelar</button>
-        <button type="button" class="primario" :disabled="cargando" @click="generar">
+        <button type="button" class="boton" :disabled="cargando" @click="cerrar">Cancelar</button>
+        <button type="button" class="boton boton-primario" :disabled="cargando" @click="generar">
           {{ cargando ? 'Generando...' : 'Generar contraseña temporal' }}
         </button>
       </div>
@@ -111,14 +111,6 @@ function cerrar() {
 label {
   display: grid;
   gap: 4px;
-}
-button {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
 }
 input {
   width: fit-content;

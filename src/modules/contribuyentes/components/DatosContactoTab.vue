@@ -420,7 +420,6 @@ select {
   gap: 10px;
   margin-top: var(--spacing-lg);
 }
-.botones button,
 .confirmacion {
   color: var(--color-temprana);
   margin: 0;
