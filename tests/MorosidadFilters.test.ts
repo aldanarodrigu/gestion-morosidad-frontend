@@ -8,7 +8,7 @@ import { obtenerTiposPadron } from '../src/modules/cartera/services/carteraServi
 vi.mock('../src/modules/cartera/services/carteraService', () => ({ obtenerTiposPadron: vi.fn() }))
 
 const vacios: CarteraFilters = {
-  search: '', segmento: '', tipoPadron: '', origen: '', multa: '', contacto: '',
+  search: '', segmento: '', tipoPadron: '', origen: '', contacto: '',
   desde: '', hasta: '', agruparPor: false, ordenarPor: 'antiguedad',
 }
 
@@ -35,7 +35,7 @@ describe('filtros de cartera', () => {
     await flushPromises()
     const etiquetas = w.findAll('.etiqueta').map((e) => e.text())
     expect(etiquetas).toEqual([
-      'Buscar', 'Segmento', 'PadTipo', 'Origen', 'Multa', 'Contacto', 'Deuda desde', 'Deuda hasta',
+      'Buscar', 'Segmento', 'PadTipo', 'Origen', 'Contacto', 'Deuda desde', 'Deuda hasta',
     ])
     for (const select of w.findAll('select')) {
       expect(select.findAll('option')[0]!.text()).toBe('Todos')
@@ -54,7 +54,7 @@ describe('filtros de cartera', () => {
   })
 
   it('cuenta los filtros activos, incluida la búsqueda', async () => {
-    const w = montar({ search: 'perez', origen: 'sucive', multa: 'con' })
+    const w = montar({ search: 'perez', origen: 'sucive', contacto: 'con' })
     await flushPromises()
     expect(limpiar(w).text()).toBe('Limpiar filtros (3)')
     await w.get('select').setValue('tardia')

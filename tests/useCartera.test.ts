@@ -161,7 +161,7 @@ describe('checkbox de agrupación', () => {
   it.each([false, true])(
     'restaura y envía contacto en modo agrupado=%s, reiniciando la página al cambiarlo',
     async (agrupada) => {
-      route.query = { contacto: 'sin', pagina: '2', ...(agrupada ? { agrupar: 'true' } : {}) }
+      route.query = { contacto: 'sin', pagina: '2', multa: 'con', ...(agrupada ? { agrupar: 'true' } : {}) }
       const w = montar()
       await flushPromises()
       const consulta = agrupada ? api.obtenerCarteraAgrupada : api.obtenerCartera
@@ -171,6 +171,9 @@ describe('checkbox de agrupación', () => {
         expect.objectContaining({ contacto: 'sin' }),
         expect.any(AbortSignal),
       )
+      expect(replace).toHaveBeenLastCalledWith({
+        query: { contacto: 'sin', pagina: '2', ...(agrupada ? { agrupar: 'true' } : {}) },
+      })
       estado.filtros.value.contacto = 'con'
       await vi.advanceTimersByTimeAsync(0)
       await flushPromises()
