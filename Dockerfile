@@ -12,6 +12,11 @@ RUN npm run build
 # Imagen de nginx que corre sin root y escucha en el puerto 8080
 FROM nginxinc/nginx-unprivileged:alpine
 
+# Parches de seguridad del sistema base; despues se vuelve al usuario sin root
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
