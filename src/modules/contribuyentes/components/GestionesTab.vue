@@ -390,6 +390,10 @@ button:focus-visible {
 .filtro-fecha label {
   margin: 0;
 }
+.filtro-fecha .enlace {
+  align-self: flex-end;
+  padding: 8px 0;
+}
 .filtro-fecha input,
 .filtro-fecha select {
   display: block;
