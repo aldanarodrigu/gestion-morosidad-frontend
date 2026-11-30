@@ -11,7 +11,6 @@ export interface CarteraFilters {
   segmento: string
   tipoPadron: string
   origen: string
-  multa: string
   contacto: string
   /** Rango de «deuda desde» (aaaa-mm-dd); vacío = sin límite. */
   desde: string
@@ -50,7 +49,6 @@ const CAMPOS_FILTRO = [
   'segmento',
   'tipoPadron',
   'origen',
-  'multa',
   'contacto',
   'desde',
   'hasta',
@@ -73,7 +71,6 @@ const NOMBRES: Record<CampoFiltro, string> = {
   segmento: 'Segmento',
   tipoPadron: 'PadTipo',
   origen: 'Origen',
-  multa: 'Multa',
   contacto: 'Contacto',
   desde: 'Deuda desde',
   hasta: 'Deuda hasta',
@@ -82,7 +79,6 @@ const NOMBRES: Record<CampoFiltro, string> = {
 const VALORES: Partial<Record<CampoFiltro, Record<string, string>>> = {
   segmento: { temprana: 'Mora Temprana', inicial: 'Mora Inicial', tardia: 'Mora Tardía' },
   origen: { intendencia: 'Intendencia', sucive: 'SUCIVE' },
-  multa: { con: 'Con multa', sin: 'Sin multa' },
   contacto: { con: 'Con contacto', sin: 'Sin contacto' },
 }
 
@@ -164,15 +160,6 @@ const opcionesOrden = [
           <option value="">Todos</option>
           <option value="intendencia">Intendencia</option>
           <option value="sucive">SUCIVE</option>
-        </select>
-      </label>
-
-      <label class="campo">
-        <span class="etiqueta">Multa</span>
-        <select v-model="filters.multa">
-          <option value="">Todos</option>
-          <option value="con">Con multa</option>
-          <option value="sin">Sin multa</option>
         </select>
       </label>
 
@@ -295,7 +282,7 @@ const opcionesOrden = [
 
 .filters {
   display: grid;
-  grid-template-columns: 2.5fr repeat(7, minmax(0, 1fr)) auto;
+  grid-template-columns: 2.5fr repeat(6, minmax(0, 1fr)) auto;
   align-items: end;
   gap: var(--spacing-sm) var(--spacing-sm);
   padding: var(--spacing-xs) 0;

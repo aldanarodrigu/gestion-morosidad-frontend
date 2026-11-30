@@ -8,7 +8,7 @@ import { exportarCartera, obtenerTiposPadron } from '../src/modules/cartera/serv
 
 vi.mock('../src/modules/cartera/services/carteraService', () => ({ exportarCartera: vi.fn(), obtenerTiposPadron: vi.fn() }))
 const filtrosListado = ref({ search: '001', segmento: 'inicial', tipoPadron: 'CIU', origen: 'intendencia',
-  multa: '', contacto: 'sin', agruparPor: true, ordenarPor: 'nombre' as const })
+  contacto: 'sin', agruparPor: true, ordenarPor: 'nombre' as const })
 vi.mock('../src/modules/cartera/composables/useCartera', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/modules/cartera/composables/useCartera')>()),
   useCartera: () => ({
@@ -35,7 +35,7 @@ beforeEach(() => {
  setActivePinia(createPinia())
  useAuthStore().user = {id:1,username:'analista',roles:['ANALISTA']}
   filtrosListado.value = { search: '001', segmento: 'inicial', tipoPadron: 'CIU', origen: 'intendencia',
-    multa: '', contacto: 'sin', agruparPor: true, ordenarPor: 'nombre' }
+    contacto: 'sin', agruparPor: true, ordenarPor: 'nombre' }
   vi.mocked(obtenerTiposPadron).mockResolvedValue(['CIU', 'CIR'])
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:archivo')
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
@@ -144,7 +144,7 @@ describe('filtros de la exportación', () => {
 
   it('sin filtros avisa que se exporta toda la cartera', async () => {
     vi.mocked(exportarCartera).mockResolvedValue(new Blob(['excel']))
-    filtrosListado.value = { search: '', segmento: '', tipoPadron: '', origen: '', multa: '', contacto: '',
+    filtrosListado.value = { search: '', segmento: '', tipoPadron: '', origen: '', contacto: '',
       desde: '', hasta: '', agruparPor: false, ordenarPor: 'antiguedad' }
     const w = montar()
     await w.get('button').trigger('click')
