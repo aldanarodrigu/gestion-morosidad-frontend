@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '../src/modules/autenticacion/stores/auth.store'
 import AccionesTab from '../src/modules/configuracion/components/AccionesTab.vue'
-import ConfiguracionView from '../src/modules/configuracion/views/ConfiguracionView.vue'
+import AdministracionView from '../src/modules/configuracion/views/AdministracionView.vue'
 import * as api from '../src/modules/configuracion/services/accionService'
 import { obtenerTributos } from '../src/modules/configuracion/services/tributoService'
 import { obtenerUsuarios } from '../src/modules/configuracion/services/usuarioService'
@@ -70,16 +70,20 @@ describe('catalogo de acciones', () => {
     expect(w.text()).toContain('No hay acciones registradas')
     w.unmount()
   })
-  it('solo carga al abrir Acciones y vuelve a consultar al regresar', async () => {
-    const w = mount(ConfiguracionView)
+  it('solo carga al abrir Reglas, junto a los períodos, y vuelve a consultar al regresar', async () => {
+    const w = mount(AdministracionView, {
+      props: { seccion: 'tributos' },
+      global: { stubs: { PeriodosMoraTab: true } },
+    })
     await flushPromises()
     expect(api.obtenerAcciones).not.toHaveBeenCalled()
-    await w.get('#configuracion-tab-acciones').trigger('click')
+    await w.setProps({ seccion: 'reglas' })
     await flushPromises()
     expect(api.obtenerAcciones).toHaveBeenCalledTimes(1)
-    expect(w.get('#configuracion-panel-acciones').text()).toContain('Llamada')
-    await w.get('#configuracion-tab-usuarios').trigger('click')
-    await w.get('#configuracion-tab-acciones').trigger('click')
+    expect(w.get('[aria-labelledby="reglas-acciones"]').text()).toContain('Llamada')
+    expect(w.get('[aria-labelledby="reglas-periodos"]').text()).toContain('Períodos de mora')
+    await w.setProps({ seccion: 'usuarios' })
+    await w.setProps({ seccion: 'reglas' })
     await flushPromises()
     expect(api.obtenerAcciones).toHaveBeenCalledTimes(2)
     w.unmount()

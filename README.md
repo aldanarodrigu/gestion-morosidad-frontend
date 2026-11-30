@@ -54,6 +54,18 @@ API_PROXY_TARGET=http://localhost:9080 npm run dev
 ```
 
 
+## Navegacion
+
+- **Cartera** (`/cartera`) y ficha del contribuyente.
+- **Convenios** (`/convenios`).
+- **Cobros y cancelaciones** (`/cancelaciones`).
+- **Reportes** (`/reportes`): Deuda, Gestiones y Seguimiento de cuentas (antes Comparar cartera).
+- **Administracion** (`/administracion`, solo Administrador): Sincronizacion, Reglas de cobranza
+  (periodos de mora y acciones), Tributos y Usuarios.
+
+Cada subseccion tiene su propia direccion. `/comparar-cartera` y `/configuracion` redirigen a las
+nuevas. Las subsecciones se definen en `src/router/index.ts` y se muestran con `SeccionLayout.vue`.
+
 ## Gestiones
 
 El detalle del contribuyente incluye un historial **por deuda**, el padrón/CM como dato fijo y
@@ -73,7 +85,7 @@ el historial. Administrador también accede a cartera e historial, sin registrar
 
 ## Datos de contacto
 
-En Cartera, abrir un contribuyente y entrar a **Datos de contacto**. La pantalla consulta
+En Cartera, abrir un contribuyente y entrar a **Contacto**. La pantalla consulta
 los contactos guardados en la base mediante el CM vinculado a ese contribuyente.
 Los contactos se comparten entre sus deudas y padrones.
 
@@ -92,7 +104,7 @@ correo invalido, reintento, envios duplicados y cambio de contribuyente.
 
 ## Configuracion de usuarios
 
-En **Configuracion > Usuarios**, un administrador puede crear cuentas, asignar uno o
+En **Administracion > Usuarios**, un administrador puede crear cuentas, asignar uno o
 varios roles y activar/desactivar usuarios. Se muestran nombre, roles y estado.
 Los roles disponibles son Administrador, Notificador y Analista, y sus permisos se suman.
 Por ejemplo, Notificador + Administrador permite administrar acciones y usuarios.
@@ -109,7 +121,7 @@ validacion, cancelacion y reintentos.
 
 ## Tipos de Tributo
 
-Configuracion > Tipos de Tributo consulta los codigos y descripciones reales de la base.
+Administracion > Tributos consulta los codigos y descripciones reales de la base.
 Administrador puede agregar tributos, completar o editar su descripcion y eliminarlos
 con confirmacion. Los demas roles tienen acceso de consulta. El codigo de un tributo
 existente no se modifica. Si esta asociado a deudas, el sistema impide eliminarlo y explica
@@ -145,7 +157,7 @@ Administrador modifica configuracion. El backend aplica las mismas restricciones
 
 ## Crear acciones
 
-En Configuracion > Acciones, **Crear accion** abre un formulario con nombre y segmento
+En Administracion > Reglas de cobranza, **Crear accion** abre un formulario con nombre y segmento
 (Mora Temprana, Inicial o Tardia, consultados al backend). Solo Administrador puede crear.
 La accion queda activa y asignada a la mora elegida; sus moras se muestran debajo del nombre
 en el catalogo. No se usa descripcion de accion en esta etapa.

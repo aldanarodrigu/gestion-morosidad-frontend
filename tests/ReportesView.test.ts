@@ -3,6 +3,7 @@ import { useAuthStore } from '../src/modules/autenticacion/stores/auth.store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import Reportes from '../src/modules/reportes/views/ReportesView.vue'
+import ReporteGestionesView from '../src/modules/reportes/views/ReporteGestionesView.vue'
 import * as api from '../src/modules/reportes/services/reporteService'
 import type { ReporteCartera } from '../src/modules/reportes/services/reporteService'
 vi.mock('../src/modules/reportes/services/reporteService')
@@ -171,7 +172,7 @@ it('resume las respuestas y conserva la acción seleccionada al cambiar el perí
     { accionId: 2, accionNombre: 'Correo', respuesta: 'RESPONDIO', cantidad: 1 },
   ]).mockResolvedValueOnce([])
 
-  const w = montar()
+  const w = mount(ReporteGestionesView)
   await flushPromises()
   const panel = w.get('[aria-labelledby="reporte-gestiones-titulo"]')
   expect(panel.get('.total strong').text()).toBe('4')

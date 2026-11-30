@@ -1,7 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '../src/modules/autenticacion/stores/auth.store'
+import { mount } from '@vue/test-utils'
 import router from '../src/router'
+import SeccionLayout from '../src/shared/layouts/SeccionLayout.vue'
 
 beforeEach(async () => {
   localStorage.clear()
@@ -19,29 +21,29 @@ function sesion(roles: string[]) {
   return auth
 }
 
-describe('acceso directo a Configuración', () => {
+describe('acceso directo a Administración', () => {
   it.each([['ANALISTA'], ['NOTIFICADOR'], ['ANALISTA', 'NOTIFICADOR']])(
     'redirige a cartera sin Administrador: %s', async (...roles: string[]) => {
       sesion(roles)
-      await router.push('/configuracion')
+      await router.push('/administracion')
       expect(router.currentRoute.value.path).toBe('/cartera')
     },
   )
   it.each([['ADMINISTRADOR'], ['ANALISTA', 'ADMINISTRADOR'], ['NOTIFICADOR', 'ANALISTA', 'ADMINISTRADOR']])(
-    'permite Configuración con Administrador: %s', async (...roles: string[]) => {
+    'permite Administración con Administrador: %s', async (...roles: string[]) => {
       sesion(roles)
-      await router.push('/configuracion')
-      expect(router.currentRoute.value.name).toBe('configuracion')
+      await router.push('/administracion')
+      expect(router.currentRoute.value.name).toBe('administracion-sincronizacion')
     },
   )
   it('evita un bucle de redirecciones si la sesión ya no tiene roles válidos', async () => {
     const auth = sesion([])
-    await router.push('/configuracion')
+    await router.push('/administracion')
     expect(router.currentRoute.value.name).toBe('login')
     expect(auth.isAuthenticated).toBe(false)
   })
   it('envía a login sin sesión', async () => {
-    await router.push('/configuracion')
+    await router.push('/administracion')
     expect(router.currentRoute.value.name).toBe('login')
   })
   it('valida los roles actualizados por el servidor antes de permitir entrar', async () => {
@@ -49,8 +51,64 @@ describe('acceso directo a Configuración', () => {
     vi.mocked(auth.actualizarSesion).mockImplementation(async () => {
       auth.user!.roles = ['ANALISTA']
     })
-    await router.push('/configuracion')
+    await router.push('/administracion')
     expect(auth.actualizarSesion).toHaveBeenCalled()
+    expect(router.currentRoute.value.path).toBe('/cartera')
+  })
+})
+
+describe('subsecciones', () => {
+  it.each(['sincronizacion', 'reglas', 'tributos', 'usuarios'])(
+    'sin Administrador no se puede abrir /administracion/%s',
+    async (subseccion) => {
+      sesion(['ANALISTA', 'NOTIFICADOR'])
+      await router.push(`/administracion/${subseccion}`)
+      expect(router.currentRoute.value.path).toBe('/cartera')
+    },
+  )
+  it('sin sesión, las subsecciones de reportes piden ingresar', async () => {
+    await router.push('/reportes/gestiones')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+  it('Reportes abre en Deuda', async () => {
+    sesion(['NOTIFICADOR'])
+    await router.push('/reportes')
+    expect(router.currentRoute.value.path).toBe('/reportes/deuda')
+  })
+  it('muestra los enlaces de la sección y marca el actual', async () => {
+    sesion(['ANALISTA'])
+    await router.push('/reportes/gestiones')
+    const w = mount(SeccionLayout, {
+      props: {
+        etiqueta: 'Secciones de reportes',
+        subsecciones: [
+          { nombre: 'reporte-deuda', etiqueta: 'Deuda' },
+          { nombre: 'reporte-gestiones', etiqueta: 'Gestiones' },
+        ],
+      },
+      global: { plugins: [router], stubs: { RouterView: true } },
+    })
+    const enlaces = w.get('nav[aria-label="Secciones de reportes"]').findAll('a')
+    expect(enlaces.map((e) => e.attributes('href'))).toEqual(['/reportes/deuda', '/reportes/gestiones'])
+    expect(enlaces.map((e) => e.attributes('aria-current'))).toEqual([undefined, 'page'])
+    w.unmount()
+  })
+})
+
+describe('direcciones anteriores', () => {
+  it('Comparar cartera lleva a Seguimiento de cuentas y conserva el CM y el origen', async () => {
+    sesion(['ANALISTA'])
+    await router.push('/comparar-cartera?cm=001001&origen=SUCIVE')
+    expect(router.currentRoute.value.path).toBe('/reportes/seguimiento')
+    expect(router.currentRoute.value.query).toEqual({ cm: '001001', origen: 'SUCIVE' })
+  })
+  it('Configuración lleva a Administración y mantiene el control de permisos', async () => {
+    sesion(['ADMINISTRADOR'])
+    await router.push('/configuracion')
+    expect(router.currentRoute.value.path).toBe('/administracion/sincronizacion')
+    await router.push('/cartera')
+    useAuthStore().user!.roles = ['ANALISTA']
+    await router.push('/configuracion')
     expect(router.currentRoute.value.path).toBe('/cartera')
   })
 })
@@ -60,10 +118,10 @@ describe('título de la pestaña del navegador', () => {
     await router.push('/login')
     expect(document.title).toBe('Ingresar · Gestión de Morosidad')
     sesion(['ADMINISTRADOR'])
-    await router.push('/configuracion')
-    expect(document.title).toBe('Configuración · Gestión de Morosidad')
+    await router.push('/administracion')
+    expect(document.title).toBe('Sincronización · Gestión de Morosidad')
     await router.push('/reportes')
-    expect(document.title).toBe('Reportes · Gestión de Morosidad')
+    expect(document.title).toBe('Reporte de deuda · Gestión de Morosidad')
   })
 })
 

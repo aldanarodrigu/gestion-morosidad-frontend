@@ -80,11 +80,11 @@ describe('menú de navegación', () => {
     expect(cartera.classes()).toContain('router-link-active')
   })
 
-  it('mantiene los permisos: sin Administrador no aparece Configuración', () => {
+  it('mantiene los permisos: sin Administrador no aparece Administración', () => {
     const w = montar(['ANALISTA'])
     const textos = w.findAll('nav a').map((a) => a.text())
-    expect(textos).toHaveLength(5)
-    expect(textos.join(' ')).not.toContain('Configuración')
+    expect(textos).toHaveLength(4)
+    expect(textos.join(' ')).not.toContain('Administración')
   })
 })
 

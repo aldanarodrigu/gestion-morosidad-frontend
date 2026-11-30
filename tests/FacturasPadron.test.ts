@@ -140,10 +140,10 @@ it('el enlace de evolución conserva el CM y el origen del padrón de la fila', 
   sucive.padron.origen = 'SUCIVE'
   const w = mount(DeudasTab, { props: { deudas: [deuda(10), sucive] }, global: { stubs: { RouterLink: RouterLinkStub } } })
   await w.findAll('.boton-detalle')[0]!.trigger('click')
-  expect(w.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'comparar-cartera', query: { cm: '10', origen: 'INTENDENCIA' } })
+  expect(w.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'seguimiento-cuentas', query: { cm: '10', origen: 'INTENDENCIA' } })
   await w.findAll('.boton-detalle')[1]!.trigger('click')
   expect(w.findAll('.panel-detalle')).toHaveLength(1)
-  expect(w.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'comparar-cartera', query: { cm: '001001', origen: 'SUCIVE' } })
+  expect(w.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'seguimiento-cuentas', query: { cm: '001001', origen: 'SUCIVE' } })
   await w.findAll('.boton-detalle')[1]!.trigger('click')
   expect(w.find('.panel-detalle').exists()).toBe(false)
 })

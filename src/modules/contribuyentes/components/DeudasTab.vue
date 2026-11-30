@@ -126,7 +126,7 @@ const formatoFecha = fecha
                     <RouterLink
                       class="enlace-evolucion"
                       :to="{
-                        name: 'comparar-cartera',
+                        name: 'seguimiento-cuentas',
                         query: {
                           cm: deuda.padron.cm,
                           origen: deuda.padron.origen ?? 'INTENDENCIA',

@@ -44,7 +44,7 @@ export const useAuthStore = defineStore('auth', () => {
   const puedeExportar = computed(() => tieneRol('ANALISTA'))
   const inicio = computed(() => {
     if (requiereCambioPassword.value) return '/cambiar-contrasena'
-    return puedeVerCartera.value ? '/cartera' : '/configuracion'
+    return puedeVerCartera.value ? '/cartera' : '/administracion'
   })
   const isAuthenticated = computed(() => !!token.value)
 

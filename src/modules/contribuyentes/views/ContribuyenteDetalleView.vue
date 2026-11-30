@@ -47,7 +47,7 @@ const pestanas = computed(() => [
       cantidadGestiones.value !== null ? `Gestiones (${cantidadGestiones.value})` : 'Gestiones',
   },
   { id: 'deudas', etiqueta: `Padrones (${deudas.value.length})` },
-  { id: 'contacto', etiqueta: 'Datos de contacto' },
+  { id: 'contacto', etiqueta: 'Contacto' },
 ])
 
 // Cabecera e historial comparten la misma deuda, independientemente del orden recibido.
@@ -108,7 +108,7 @@ watch(contribuyenteId, cargarDatos, { immediate: true })
       <ContribuyenteResumen :contribuyente="null" />
       <section class="panel" aria-hidden="true">
         <div class="pestanas-esqueleto">
-          <span class="activa">Gestiones</span><span>Padrones</span><span>Datos de contacto</span>
+          <span class="activa">Gestiones</span><span>Padrones</span><span>Contacto</span>
         </div>
         <div class="contenido-pestana esqueleto-pestana">
           <SkeletonBloque ancho="22em" />
