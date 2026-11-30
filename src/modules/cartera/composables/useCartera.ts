@@ -37,7 +37,6 @@ function filtrosDesdeUrl(q: LocationQuery): CarteraFilters {
     segmento: permitido(leerParam(q.segmento), SEGMENTOS),
     tipoPadron: leerParam(q.tipoPadron),
     origen: permitido(leerParam(q.origen), ORIGENES),
-    multa: permitido(leerParam(q.multa), CON_SIN),
     contacto: permitido(leerParam(q.contacto), CON_SIN),
     desde: fechaDesdeUrl(leerParam(q.desde)),
     hasta: fechaDesdeUrl(leerParam(q.hasta)),
@@ -106,7 +105,6 @@ export function useCartera(tamanio = 20) {
     if (f.segmento) query.segmento = f.segmento
     if (f.tipoPadron) query.tipoPadron = f.tipoPadron
     if (f.origen) query.origen = f.origen
-    if (f.multa) query.multa = f.multa
     if (f.contacto) query.contacto = f.contacto
     if (f.desde) query.desde = f.desde
     if (f.hasta) query.hasta = f.hasta
@@ -184,7 +182,6 @@ export function useCartera(tamanio = 20) {
         f.segmento,
         f.tipoPadron,
         f.origen,
-        f.multa,
         f.contacto,
         f.desde,
         f.hasta,
