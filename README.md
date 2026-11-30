@@ -1,45 +1,23 @@
 # gestion-morosidad-frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Frontend del Sistema de Gestión de Morosidad de la Intendencia de San José (Vue 3, TypeScript,
+Vite y Pinia). Consume la API del repo `gestion-morosidad-api`.
 
-## Recommended IDE Setup
+## Ejecutar
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+Requiere Node `^22.18.0` o `>=24.12.0`.
 
 ```sh
 npm install
+npm run dev          # desarrollo con recarga en caliente
+npm test             # pruebas con Vitest
+npm run type-check   # revision de tipos con vue-tsc
+npm run build        # tipos y compilacion para produccion
 ```
 
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
-```
+El CI (`.github/workflows/ci.yml`) ejecuta las pruebas y el build en cada push a `main` y en
+cada pull request. Para editar `.vue` con soporte de TypeScript se recomienda VS Code con la
+extension Vue (Official).
 
 ## Docker
 
@@ -128,19 +106,18 @@ existente no se modifica. Si esta asociado a deudas, el sistema impide eliminarl
 el motivo. Una sincronizacion posterior puede reincorporar un codigo eliminado si la API
 vuelve a enviarlo. Reiniciar el backend para disponer de los nuevos endpoints de administracion.
 
-## Periodos de Mora por tributo
+## Periodos de Mora por PadTipo
 
 La pestaña muestra la base como referencia (0-90, 91-365, desde 366) y permite seleccionar
-un tipo de tributo para consultar o personalizar sus limites. Sin configuracion propia,
-se aplican los rangos base. Solo Administrador puede editar. Los inicios se calculan a partir
-del limite anterior mas uno y el ultimo segmento no tiene limite superior.
+un tipo de padron (PadTipo, por ejemplo CIU o CIR) para consultar o personalizar sus limites.
+Sin configuracion propia, el tipo hereda los rangos base. Solo Administrador puede editar.
+Los inicios se calculan a partir del limite anterior mas uno y el ultimo segmento no tiene
+limite superior.
 
-Al guardar se envian los tres rangos juntos con el `tributoId`. Los demas tributos conservan
+Al guardar se envian los tres rangos juntos con el `tipoPadron`. Los demas tipos conservan
 sus configuraciones. **Usar rangos base** retira la personalizacion y conserva el historial.
-Las deudas no canceladas se reclasifican al guardar o restaurar. Una deuda con varios tributos
-toma el segmento mas avanzado de todos ellos: Tardia > Inicial > Temprana.
-
-Reiniciar el backend para aplicar la migracion de rangos por tributo antes de usar la pantalla.
+Las deudas no canceladas de ese tipo se reclasifican al guardar o restaurar. El tributo no
+influye: una deuda usa los rangos del tipo de su padron.
 
 ## Navegacion y permisos
 
