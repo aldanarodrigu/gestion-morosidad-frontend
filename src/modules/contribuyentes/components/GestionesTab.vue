@@ -54,6 +54,24 @@ const CAMPO_DEL_ERROR: Record<string, 'accion' | 'resultado' | 'observacion'> = 
 }
 const campoConError = computed(() => CAMPO_DEL_ERROR[errorFormulario.value])
 const mensaje = ref('')
+const desde = ref('')
+const hasta = ref('')
+const masAntiguasPrimero = ref(false)
+// se compara solo el dia (YYYY-MM-DD), las fechas vienen en hora local
+const gestionesVisibles = computed(() => {
+  const filtradas = gestiones.value.filter((g) => {
+    const dia = g.fecha.slice(0, 10)
+    return (!desde.value || dia >= desde.value) && (!hasta.value || dia <= hasta.value)
+  })
+  return [...filtradas].sort((a, b) =>
+    masAntiguasPrimero.value ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha),
+  )
+})
+const hayFiltroFecha = computed(() => Boolean(desde.value || hasta.value))
+function limpiarFiltroFecha() {
+  desde.value = ''
+  hasta.value = ''
+}
 const deudaSeleccionada = computed(() => props.deudas.find((d) => d.id === deudaId.value))
 const mensajeError = mensajeDeError
 function limpiarFormulario() {
@@ -68,6 +86,7 @@ async function cargar() {
   gestiones.value = []
   acciones.value = []
   mensaje.value = ''
+  limpiarFiltroFecha()
   emit('cantidad', null)
   // Sin deuda elegida no hay historial que pedir
   const id = deudaId.value
@@ -192,8 +211,21 @@ function tributos(deuda: DeudaApi) {
     </div>
     <template v-else>
       <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
-      <ol v-if="gestiones.length" class="historial">
-        <li v-for="gestion in gestiones" :key="gestion.id" class="gestion">
+      <div v-if="gestiones.length > 1" class="filtro-fecha">
+        <label>Desde<input v-model="desde" type="date" :max="hasta || undefined" /></label>
+        <label>Hasta<input v-model="hasta" type="date" :min="desde || undefined" /></label>
+        <label
+          >Orden<select v-model="masAntiguasPrimero">
+            <option :value="false">Más recientes primero</option>
+            <option :value="true">Más antiguas primero</option>
+          </select></label
+        >
+        <button v-if="hayFiltroFecha" type="button" class="enlace" @click="limpiarFiltroFecha">
+          Quitar fechas
+        </button>
+      </div>
+      <ol v-if="gestionesVisibles.length" class="historial">
+        <li v-for="gestion in gestionesVisibles" :key="gestion.id" class="gestion">
           <div class="gestion-titulo">
             <strong>{{ gestion.accionNombre }}</strong>
             <span class="tributos">{{
@@ -210,6 +242,7 @@ function tributos(deuda: DeudaApi) {
           </p>
         </li>
       </ol>
+      <p v-else-if="gestiones.length" class="vacio">No hay gestiones entre esas fechas.</p>
       <p v-else class="vacio">Todavía no se registraron gestiones para esta deuda.</p>
       <button
         v-if="puedeRegistrar && !formulario && acciones.length"
@@ -347,6 +380,21 @@ textarea {
 button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+.filtro-fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.filtro-fecha label {
+  margin: 0;
+}
+.filtro-fecha input,
+.filtro-fecha select {
+  display: block;
+  margin-top: 4px;
+  width: auto;
 }
 .historial {
   display: flex;
