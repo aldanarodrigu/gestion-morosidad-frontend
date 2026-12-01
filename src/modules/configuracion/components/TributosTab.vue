@@ -171,11 +171,11 @@ onScopeDispose(() => clearTimeout(timer))
       <button
         v-if="puedeEditar && !formulario"
         type="button"
-        class="primario agregar"
+        class="boton boton-primario agregar"
         :disabled="guardando"
         @click="agregar"
       >
-        + Agregar tributo
+        Crear tributo
       </button>
     </header>
     <div class="filtros-catalogo" role="search" aria-label="Buscar tributos">
@@ -195,7 +195,7 @@ onScopeDispose(() => clearTimeout(timer))
       >
       <button
         type="button"
-        class="secundario"
+        class="boton"
         :disabled="guardando || (!busqueda && !origen)"
         @click="limpiarFiltros"
       >
@@ -203,16 +203,16 @@ onScopeDispose(() => clearTimeout(timer))
       </button>
     </div>
     <AvisoCarga :activo="cargando" texto="Cargando tributos" />
-    <div v-if="errorCarga && !cargando" role="alert" class="error">
+    <div v-if="errorCarga && !cargando" role="alert" class="alerta">
       <p>{{ errorCarga }}</p>
-      <button type="button" class="secundario" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <template v-else>
       <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
       <form v-enfocar v-if="formulario && puedeEditar" class="formulario" @submit.prevent="guardar">
-        <h3>{{ formulario.id ? `Editar tributo ${formulario.codigo}` : 'Agregar tributo' }}</h3>
-        <template v-if="!formulario.id"
-          ><label for="tributo-codigo" class="requerido">Código</label
+        <h2>{{ formulario.id ? `Editar tributo ${formulario.codigo}` : 'Crear tributo' }}</h2>
+        <div v-if="!formulario.id">
+          <label for="tributo-codigo" class="requerido">Código</label
           ><input
             id="tributo-codigo"
             v-model="formulario.codigo"
@@ -224,32 +224,34 @@ onScopeDispose(() => clearTimeout(timer))
           />
           <p v-if="errores.codigo" id="tributo-codigo-error" role="alert" class="error-campo">
             {{ errores.codigo }}
-          </p></template
-        >
-        <label for="tributo-descripcion" class="requerido">Descripción</label>
-        <input
-          id="tributo-descripcion"
-          v-model="formulario.descripcion"
-          required
-          maxlength="200"
-          :disabled="guardando"
-          :aria-invalid="!!errores.descripcion"
-          :aria-describedby="errores.descripcion ? 'tributo-descripcion-error' : undefined"
-        />
-        <p
-          v-if="errores.descripcion"
-          id="tributo-descripcion-error"
-          role="alert"
-          class="error-campo"
-        >
-          {{ errores.descripcion }}
-        </p>
+          </p>
+        </div>
+        <div>
+          <label for="tributo-descripcion" class="requerido">Descripción</label>
+          <input
+            id="tributo-descripcion"
+            v-model="formulario.descripcion"
+            required
+            maxlength="200"
+            :disabled="guardando"
+            :aria-invalid="!!errores.descripcion"
+            :aria-describedby="errores.descripcion ? 'tributo-descripcion-error' : undefined"
+          />
+          <p
+            v-if="errores.descripcion"
+            id="tributo-descripcion-error"
+            role="alert"
+            class="error-campo"
+          >
+            {{ errores.descripcion }}
+          </p>
+        </div>
         <p class="aviso-obligatorios">Los campos con * son obligatorios.</p>
-        <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
+        <p v-if="errorFormulario" role="alert" class="alerta">{{ errorFormulario }}</p>
         <div class="botones">
-          <button class="secundario" type="button" :disabled="guardando" @click="cancelar">
+          <button class="boton" type="button" :disabled="guardando" @click="cancelar">
             Cancelar</button
-          ><button class="primario" type="submit" :disabled="guardando">
+          ><button class="boton boton-primario" type="submit" :disabled="guardando">
             {{ guardando ? 'Guardando...' : 'Guardar tributo' }}
           </button>
         </div>
@@ -262,19 +264,24 @@ onScopeDispose(() => clearTimeout(timer))
       </p>
       <div
         v-if="tributos.length || esqueleto"
-        class="tabla-contenedor"
+        class="tabla-contenedor-datos"
         :aria-busy="cargando || undefined"
+        role="group"
+        aria-label="Tributos"
+        tabindex="0"
       >
-        <table class="tabla-datos">
-          <thead>
-            <tr>
-              <th scope="col">Origen</th>
-              <th scope="col">Código</th>
-              <th scope="col">Descripción</th>
-              <th v-if="puedeEditar" scope="col"><span class="sr-only">Opciones</span></th>
+        <table role="table" class="tabla-datos tabla-apilable">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Origen</th>
+              <th role="columnheader" scope="col">Código</th>
+              <th role="columnheader" scope="col">Descripción</th>
+              <th role="columnheader" v-if="puedeEditar" scope="col">
+                <span class="sr-only">Opciones</span>
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             <SkeletonFilas
               v-if="esqueleto"
               :columnas="puedeEditar ? 4 : 3"
@@ -282,17 +289,23 @@ onScopeDispose(() => clearTimeout(timer))
               :anchos="['6em', '4em', '16em', '8em']"
             />
             <template v-else>
-              <tr v-for="tributo in tributos" :key="tributo.id">
-                <td class="origen-tributo">{{ nombreOrigen(tributo.origen) }}</td>
-                <td class="codigo">{{ tributo.codigo }}</td>
-                <td :class="{ 'sin-descripcion': !tributo.descripcion }">
+              <tr role="row" v-for="tributo in tributos" :key="tributo.id">
+                <td data-etiqueta="Origen" role="cell" class="origen-tributo">
+                  {{ nombreOrigen(tributo.origen) }}
+                </td>
+                <td data-etiqueta="Código" role="cell" class="codigo">{{ tributo.codigo }}</td>
+                <td
+                  data-etiqueta="Descripción"
+                  role="cell"
+                  :class="{ 'sin-descripcion': !tributo.descripcion }"
+                >
                   <span
                     class="descripcion-tributo"
                     :title="tributo.descripcion || 'Sin descripción'"
                     >{{ tributo.descripcion || 'Sin descripción' }}</span
                   >
                 </td>
-                <td v-if="puedeEditar" class="acciones-tributo">
+                <td role="cell" v-if="puedeEditar" class="acciones-tributo">
                   <button
                     type="button"
                     class="enlace editar"
@@ -304,7 +317,7 @@ onScopeDispose(() => clearTimeout(timer))
                   </button>
                   <button
                     type="button"
-                    class="enlace eliminar"
+                    class="enlace enlace-peligro eliminar"
                     :disabled="guardando"
                     :aria-label="`Eliminar tributo ${tributo.codigo}`"
                     @click="pedirEliminar(tributo)"
@@ -344,6 +357,7 @@ onScopeDispose(() => clearTimeout(timer))
         :procesando="guardando"
         :error="errorEliminar"
         clase-confirmar="confirmar-eliminar"
+        peligro
         @confirmar="confirmarEliminar"
         @cancelar="cancelarEliminacion"
       >
@@ -357,135 +371,47 @@ onScopeDispose(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-.filtros-catalogo {
+.tributos {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: end;
-}
-.filtros-catalogo label {
-  margin: 0;
-}
-.filtros-catalogo input,
-.filtros-catalogo select {
-  margin-top: 6px;
-}
-.filtros-catalogo select {
-  width: 100%;
-}
-.descripcion-tributo {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  max-width: 55ch;
-}
-.origen-tributo,
-.acciones-tributo {
-  white-space: nowrap;
-}
-.paginacion-catalogo {
-  padding-inline: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
 }
 .cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: var(--espacio-8) var(--espacio-16);
 }
-.eliminar {
-  margin-left: 14px;
+.filtros-catalogo {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--espacio-12) var(--espacio-16);
 }
-#tributo-codigo {
-  margin-bottom: 16px;
-}
-.tributos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-  font-size: var(--texto-base);
-}
-.ayuda {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-.tabla-contenedor {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-/* Tabla: estilo común .tabla-datos (main.css) */
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-tbody tr:hover {
-  background: var(--color-surface-secondary);
-}
-td {
-  overflow-wrap: anywhere;
+.filtros-catalogo :is(input, select) {
+  width: 100%;
+  margin-top: var(--espacio-4);
 }
 .codigo {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  width: 120px;
+}
+.descripcion-tributo {
+  overflow-wrap: anywhere;
 }
 .sin-descripcion {
   color: var(--color-text-secondary);
 }
-.enlace {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
-  font-size: var(--texto-base);
+.enlace + .enlace {
+  margin-left: var(--espacio-16);
 }
-.formulario {
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-}
-h3 {
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 20px;
-}
-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-input {
-  width: 100%;
-}
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.confirmacion {
-  margin: 0;
-  color: var(--color-temprana);
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+.paginacion-catalogo {
+  padding-inline: 0;
 }
 @media (max-width: 599px) {
   .filtros-catalogo {
-    grid-template-columns: 1fr;
-  }
-  th,
-  td {
-    padding: 10px 12px;
-  }
-  .codigo {
-    width: 85px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

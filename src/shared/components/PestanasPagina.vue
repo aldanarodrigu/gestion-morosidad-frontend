@@ -5,16 +5,11 @@
  */
 import { nextTick, ref } from 'vue'
 
-const props = withDefaults(
-  defineProps<{
-    pestanas: readonly { id: string; etiqueta: string }[]
-    idBase: string
-    etiqueta: string
-    /** banda: apoyadas en el borde de la banda blanca superior. panel: encabezado de un panel. */
-    variante?: 'banda' | 'panel'
-  }>(),
-  { variante: 'banda' },
-)
+const props = defineProps<{
+  pestanas: readonly { id: string; etiqueta: string }[]
+  idBase: string
+  etiqueta: string
+}>()
 const activa = defineModel<string>({ required: true })
 
 const lista = ref<HTMLElement | null>(null)
@@ -37,13 +32,7 @@ async function navegar(evento: KeyboardEvent, indice: number) {
 </script>
 
 <template>
-  <div
-    ref="lista"
-    class="pestanas"
-    :class="`pestanas-${variante}`"
-    role="tablist"
-    :aria-label="etiqueta"
-  >
+  <div ref="lista" class="pestanas" role="tablist" :aria-label="etiqueta">
     <button
       v-for="(pestana, indice) in pestanas"
       :id="`${idBase}-tab-${pestana.id}`"
@@ -63,63 +52,28 @@ async function navegar(evento: KeyboardEvent, indice: number) {
 </template>
 
 <style scoped>
+/* Se apoyan sobre el borde inferior del encabezado de la página */
 .pestanas {
   display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: 0 var(--espacio-24);
+  margin-bottom: calc(-1 * var(--espacio-16) - 1px);
 }
-
-/* Las pestañas se apoyan sobre el borde inferior de la banda blanca */
-.pestanas.pestanas-banda {
-  margin-bottom: calc(-1 * var(--pagina-margen) - 1px);
-}
-
-.pestanas.pestanas-panel {
-  padding: 0 var(--pagina-margen);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.pestanas.pestanas-panel button {
-  padding-top: 14px;
-  margin-bottom: -1px;
-}
-
-.pestanas::-webkit-scrollbar {
-  display: none;
-}
-
 button {
-  flex-shrink: 0;
-  padding: 10px 16px 12px;
+  min-height: var(--control-alto);
+  padding: 0;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: var(--texto-base);
   font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
 }
-
-button:first-child {
-  padding-left: 0;
-}
-
-button:hover {
-  color: var(--color-primary);
-}
-
+button:hover,
 button.activa {
   color: var(--color-primary);
+}
+button.activa {
   border-bottom-color: var(--color-primary);
   font-weight: 600;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -3px;
 }
 </style>

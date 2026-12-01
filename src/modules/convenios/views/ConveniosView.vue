@@ -6,6 +6,7 @@ import {
   type FiltrosConvenio,
   type PaginaConvenios,
 } from '../services/convenioService'
+import FiltrosPlegables from '@/shared/components/FiltrosPlegables.vue'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import { mensajeDeError, useConsulta } from '@/shared/composables/useConsulta'
 import PaginacionTabla from '@/shared/components/PaginacionTabla.vue'
@@ -16,7 +17,6 @@ import {
   fecha,
 } from '@/shared/utils/formato'
 import EstadoConsulta from '@/shared/components/EstadoConsulta.vue'
-import SkeletonBloque from '@/shared/components/esqueleto/SkeletonBloque.vue'
 import SkeletonFilas from '@/shared/components/esqueleto/SkeletonFilas.vue'
 const filtros = reactive<FiltrosConvenio>({
   origen: 'INTENDENCIA',
@@ -29,6 +29,12 @@ const filtros = reactive<FiltrosConvenio>({
 let aplicados = { ...filtros }
 const { datos, cargando, error, ejecutar } = useConsulta<PaginaConvenios>()
 const detalle = ref<number>()
+const filtrosActivos = computed(
+  () =>
+    [filtros.cm, filtros.documento, filtros.nombre, filtros.desde, filtros.hasta].filter((v) =>
+      v.trim(),
+    ).length,
+)
 const ENCABEZADOS = [
   'Convenio / CM',
   'Contribuyente',
@@ -73,51 +79,53 @@ onMounted(() => cargar())
 const importe = (valor: string | null) => formatoImporte(valor)
 </script>
 <template>
-  <PaginaLayout a-ras>
+  <PaginaLayout titulo="Convenios" a-ras>
     <template #barra>
-      <form
-        class="filtros grilla-formulario"
-        aria-label="Filtros de convenios"
-        @submit.prevent="aplicarAhora"
-      >
-        <label class="campo-form"
-          >Origen
-          <select v-model="filtros.origen">
-            <option value="INTENDENCIA">Intendencia</option>
-            <option value="SUCIVE">SUCIVE</option>
-          </select>
-        </label>
-        <label class="campo-form"
-          >CM<input
-            v-model="filtros.cm"
-            type="text"
-            inputmode="numeric"
-            pattern="[1-9][0-9]*"
-            :aria-invalid="cmInvalido"
-            aria-describedby="convenios-cm-error"
-          />
-          <span v-if="cmInvalido" id="convenios-cm-error" class="error-campo"
-            >Ingresá solo números, sin ceros al inicio.</span
-          ></label
+      <FiltrosPlegables :activos="filtrosActivos">
+        <form
+          class="filtros grilla-formulario"
+          aria-label="Filtros de convenios"
+          @submit.prevent="aplicarAhora"
         >
-        <label class="campo-form"
-          >Documento<input v-model="filtros.documento" maxlength="150"
-        /></label>
-        <label class="campo-form"
-          >Contribuyente<input v-model="filtros.nombre" maxlength="150"
-        /></label>
-        <label class="campo-form"
-          >Vencimiento desde<input v-model="filtros.desde" type="date"
-        /></label>
-        <label class="campo-form"
-          >Vencimiento hasta (excluido)<input v-model="filtros.hasta" type="date"
-        /></label>
-        <div class="acciones-formulario">
-          <button type="button" class="boton boton-control" :disabled="cargando" @click="limpiar">
-            Limpiar
-          </button>
-        </div>
-      </form>
+          <label class="campo-form"
+            >Origen
+            <select v-model="filtros.origen">
+              <option value="INTENDENCIA">Intendencia</option>
+              <option value="SUCIVE">SUCIVE</option>
+            </select>
+          </label>
+          <label class="campo-form"
+            >CM<input
+              v-model="filtros.cm"
+              type="text"
+              inputmode="numeric"
+              pattern="[1-9][0-9]*"
+              :aria-invalid="cmInvalido"
+              aria-describedby="convenios-cm-error"
+            />
+            <span v-if="cmInvalido" id="convenios-cm-error" class="error-campo"
+              >Ingresá solo números, sin ceros al inicio.</span
+            ></label
+          >
+          <label class="campo-form"
+            >Documento<input v-model="filtros.documento" maxlength="150"
+          /></label>
+          <label class="campo-form"
+            >Contribuyente<input v-model="filtros.nombre" maxlength="150"
+          /></label>
+          <label class="campo-form"
+            >Vencimiento desde<input v-model="filtros.desde" type="date"
+          /></label>
+          <label class="campo-form"
+            >Vencimiento hasta (excluido)<input v-model="filtros.hasta" type="date"
+          /></label>
+          <div class="acciones-formulario">
+            <button type="button" class="boton" :disabled="cargando" @click="limpiar">
+              Limpiar filtros
+            </button>
+          </div>
+        </form>
+      </FiltrosPlegables>
       <p class="ayuda-texto">
         Convenios activos con deuda vencida, consultados en el momento a la Intendencia o SUCIVE.
         Los importes se muestran como los informa la fuente, sin conversión de monedas. Las cuotas
@@ -140,14 +148,14 @@ const importe = (valor: string | null) => formatoImporte(valor)
         @reintentar="cargar()"
       >
         <template #esqueleto>
-          <div class="tabla-contenedor-datos">
-            <table class="tabla-datos tabla-a-ras">
-              <thead>
-                <tr>
-                  <th v-for="e in ENCABEZADOS" :key="e" scope="col">{{ e }}</th>
+          <div class="tabla-contenedor-datos" role="group" aria-label="Convenios" tabindex="0">
+            <table role="table" class="tabla-datos tabla-a-ras tabla-apilable">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" v-for="e in ENCABEZADOS" :key="e" scope="col">{{ e }}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 <SkeletonFilas
                   :columnas="6"
                   :filas="20"
@@ -161,11 +169,12 @@ const importe = (valor: string | null) => formatoImporte(valor)
           </div>
         </template>
         <template v-if="datos">
-          <div class="tabla-contenedor-datos">
-            <table class="tabla-datos tabla-a-ras">
-              <thead>
-                <tr>
+          <div class="tabla-contenedor-datos" role="group" aria-label="Convenios" tabindex="0">
+            <table role="table" class="tabla-datos tabla-a-ras tabla-apilable">
+              <thead role="rowgroup">
+                <tr role="row">
                   <th
+                    role="columnheader"
                     v-for="e in ENCABEZADOS"
                     :key="e"
                     scope="col"
@@ -175,24 +184,28 @@ const importe = (valor: string | null) => formatoImporte(valor)
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 <template v-for="c in datos.data" :key="c.CM">
-                  <tr>
-                    <td>
+                  <tr role="row">
+                    <td data-etiqueta="Convenio / CM" role="cell">
                       <strong>{{ c.NUMERO_CONVENIO ?? '—' }}</strong
                       ><small
                         >CM {{ c.CM
                         }}<template v-if="c.MATRICULA"> · {{ c.MATRICULA }}</template></small
                       >
                     </td>
-                    <td>
+                    <td data-etiqueta="Contribuyente" role="cell">
                       {{ c.PERSONA || 'Sin nombre informado'
                       }}<small>Documento: {{ c.DOCUMENTO || '—' }}</small>
                     </td>
-                    <td>{{ c.CANT_CUOTAS_VENC ?? '—' }} / {{ c.CANT_CUOTAS_CONVENIOS ?? '—' }}</td>
-                    <td>{{ fecha(c.DEUDA_DESDE) }}</td>
-                    <td class="numero importe">{{ importe(c.IMPORTE_DEUDA) }}</td>
-                    <td>
+                    <td data-etiqueta="Cuotas vencidas / totales" role="cell">
+                      {{ c.CANT_CUOTAS_VENC ?? '—' }} / {{ c.CANT_CUOTAS_CONVENIOS ?? '—' }}
+                    </td>
+                    <td data-etiqueta="Deuda desde" role="cell">{{ fecha(c.DEUDA_DESDE) }}</td>
+                    <td data-etiqueta="Importe neto" role="cell" class="numero importe">
+                      {{ importe(c.IMPORTE_DEUDA) }}
+                    </td>
+                    <td role="cell">
                       <button
                         type="button"
                         class="enlace"
@@ -203,8 +216,8 @@ const importe = (valor: string | null) => formatoImporte(valor)
                       </button>
                     </td>
                   </tr>
-                  <tr v-if="detalle === c.CM" class="fila-detalle">
-                    <td colspan="6">
+                  <tr role="row" v-if="detalle === c.CM" class="fila-detalle">
+                    <td role="cell" colspan="6">
                       <dl class="detalle-convenio">
                         <div>
                           <dt>Deuda de facturas</dt>
@@ -268,54 +281,19 @@ const importe = (valor: string | null) => formatoImporte(valor)
   color: var(--color-text);
   font-size: var(--texto-base);
 }
-
 .importe {
   font-weight: 600;
 }
-
-.enlace {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.enlace:hover {
-  text-decoration: underline;
-}
-
-.enlace:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.fila-detalle > td {
-  padding: var(--spacing-md) var(--pagina-margen);
-  background: var(--color-background);
-}
-
 .detalle-convenio {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--spacing-md) var(--spacing-lg);
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--espacio-12) var(--espacio-24);
 }
-
 .detalle-convenio dt {
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
 }
-
 .detalle-convenio dd {
-  margin: 2px 0 0;
   overflow-wrap: anywhere;
-}
-
-.mensaje-pagina button {
-  margin-top: var(--spacing-sm);
 }
 </style>

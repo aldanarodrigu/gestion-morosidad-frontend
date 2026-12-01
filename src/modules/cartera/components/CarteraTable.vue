@@ -44,34 +44,40 @@ function alternarAcciones(id: number) {
 </script>
 
 <template>
-  <div class="table-container" :aria-busy="cargando || undefined">
-    <table class="cartera-table" aria-label="Cartera de morosidad">
-      <thead>
-        <tr>
-          <th scope="col" class="col-left">CM</th>
-          <th scope="col" class="col-left">Padrón</th>
-          <th scope="col" class="col-left">Contribuyente</th>
-          <th scope="col" class="col-left ocultar-bajo-tablet">Origen</th>
-          <th scope="col" class="col-left ocultar-bajo-tablet">PadTipo</th>
-          <th scope="col" class="col-left ocultar-bajo-notebook">Tributo</th>
-          <th scope="col" class="col-left">Segmento</th>
-          <th scope="col" class="col-right">Días vencido</th>
-          <th scope="col" class="col-right">Deuda</th>
-          <th scope="col" class="col-right ocultar-bajo-notebook">Gestiones</th>
-          <!--
-          <th scope="col" class="col-center">Convenio</th>
-          <th scope="col" class="col-left">Contacto</th>
-          -->
-          <th scope="col" class="col-left col-acciones">Acción sugerida</th>
+  <div
+    class="tabla-contenedor-datos"
+    :aria-busy="cargando || undefined"
+    role="group"
+    aria-label="Deudas de la cartera"
+    tabindex="0"
+  >
+    <table
+      role="table"
+      class="tabla-datos tabla-a-ras tabla-apilable"
+      aria-label="Cartera de morosidad"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">CM</th>
+          <th role="columnheader" scope="col">Padrón</th>
+          <th role="columnheader" scope="col">Contribuyente</th>
+          <th role="columnheader" scope="col" class="ocultar-bajo-tablet">Origen</th>
+          <th role="columnheader" scope="col" class="ocultar-bajo-tablet">PadTipo</th>
+          <th role="columnheader" scope="col" class="ocultar-bajo-notebook">Tributo</th>
+          <th role="columnheader" scope="col">Segmento</th>
+          <th role="columnheader" scope="col" class="numero">Días vencido</th>
+          <th role="columnheader" scope="col" class="numero">Deuda</th>
+          <th role="columnheader" scope="col" class="numero ocultar-bajo-notebook">Gestiones</th>
+          <th role="columnheader" scope="col" class="col-acciones">Acción sugerida</th>
         </tr>
       </thead>
 
-      <tbody>
+      <tbody role="rowgroup">
         <SkeletonFilas
           v-if="esqueleto"
           :columnas="11"
           :filas="filasEsqueleto"
-          relleno-extremos="var(--spacing-lg)"
+          relleno-extremos="var(--espacio-24)"
           :clases="[
             undefined,
             undefined,
@@ -90,64 +96,64 @@ function alternarAcciones(id: number) {
         />
         <template v-else>
           <tr
+            role="row"
             v-for="item in cartera"
             :key="item.id"
             class="clickable-row"
             @click="irAContribuyente($event, item.contribuyenteId, item.id)"
           >
-            <td class="col-left cm">
+            <td data-etiqueta="CM" role="cell" class="cm">
               <RouterLink
                 :to="{
                   path: `/contribuyentes/${item.contribuyenteId}`,
                   query: { deuda: String(item.id) },
                 }"
-                class="cm-link"
+                class="cm-link enlace"
               >
                 {{ item.cm }}
               </RouterLink>
             </td>
 
-            <td class="col-left">
+            <td data-etiqueta="Padrón" role="cell">
               {{ item.numeroPadron || '—'
-              }}<span v-if="item.matricula" class="documento">Matrícula: {{ item.matricula }}</span>
+              }}<small v-if="item.matricula">Matrícula: {{ item.matricula }}</small>
             </td>
 
-            <td class="col-left contribuyente">
+            <td data-etiqueta="Contribuyente" role="cell" class="contribuyente">
               {{ item.contribuyente }}
-              <span class="documento">Documento: {{ item.documento || 'Sin documento' }}</span>
+              <small>Documento: {{ item.documento || 'Sin documento' }}</small>
             </td>
-            <td class="col-left ocultar-bajo-tablet">{{ item.origen }}</td>
-            <td class="col-left ocultar-bajo-tablet">{{ item.tipoPadron || '—' }}</td>
-            <td class="col-left ocultar-bajo-notebook">{{ item.tributo }}</td>
+            <td data-etiqueta="Origen" role="cell" class="ocultar-bajo-tablet">
+              {{ item.origen }}
+            </td>
+            <td data-etiqueta="PadTipo" role="cell" class="ocultar-bajo-tablet">
+              {{ item.tipoPadron || '—' }}
+            </td>
+            <td data-etiqueta="Tributo" role="cell" class="ocultar-bajo-notebook">
+              {{ item.tributo }}
+            </td>
 
-            <td class="col-left">
+            <td data-etiqueta="Segmento" role="cell">
               <EtiquetaMora :nivel="nivelMoraPorNombre(item.segmento)">
                 {{ item.segmento || 'Sin segmento' }}
               </EtiquetaMora>
             </td>
 
-            <td class="col-right num">{{ formatoNumero(item.diasVencido) }}</td>
-            <td class="col-right deuda">{{ formatoImporte(item.deuda) }}</td>
-            <td class="col-right gestiones num ocultar-bajo-notebook">
+            <td data-etiqueta="Días vencido" role="cell" class="numero">
+              {{ formatoNumero(item.diasVencido) }}
+            </td>
+            <td data-etiqueta="Deuda" role="cell" class="numero deuda">
+              {{ formatoImporte(item.deuda) }}
+            </td>
+            <td
+              data-etiqueta="Gestiones"
+              role="cell"
+              class="numero ocultar-bajo-notebook visible-apilada"
+            >
               {{ item.gestiones ?? '—' }}
             </td>
 
-            <!--
-          <td class="col-center">
-            <span class="estado" :class="item.convenio ? 'si' : 'no'">
-              {{ item.convenio ? 'Sí' : 'No' }}
-            </span>
-          </td>
-          
-
-          <td class="col-left">
-            <span class="contacto" :class="{ 'sin-datos': item.contacto === 'Sin datos' }">
-              {{ item.contacto }}
-            </span>
-          </td>
-          -->
-
-            <td class="col-left col-acciones acciones">
+            <td data-etiqueta="Acción sugerida" role="cell" class="col-acciones acciones">
               <template v-if="item.accionesSugeridas.length">
                 <span class="accion-principal" :class="{ completa: accionesAbiertas.has(item.id) }">
                   {{ item.accionesSugeridas[0] }}
@@ -166,7 +172,7 @@ function alternarAcciones(id: number) {
 
                 <button
                   v-if="item.accionesSugeridas.length > 1"
-                  class="acciones-mas"
+                  class="acciones-mas enlace"
                   type="button"
                   :aria-expanded="accionesAbiertas.has(item.id)"
                   :aria-controls="`acciones-${item.id}`"
@@ -184,8 +190,8 @@ function alternarAcciones(id: number) {
             </td>
           </tr>
 
-          <tr v-if="cartera.length === 0 && !cargando">
-            <td colspan="11" class="empty">No hay registros para mostrar.</td>
+          <tr role="row" v-if="cartera.length === 0 && !cargando">
+            <td role="cell" colspan="11" class="vacio">No hay registros para mostrar.</td>
           </tr>
         </template>
       </tbody>
@@ -194,152 +200,27 @@ function alternarAcciones(id: number) {
 </template>
 
 <style scoped>
-.table-container {
-  width: 100%;
-  /* Solo horizontal (pantallas chicas); hacia abajo se desplaza la página */
-  overflow-x: auto;
-  background: var(--color-surface);
-}
-
-.cartera-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--texto-base);
-  --esqueleto-celda-padding: 12px 16px;
-}
-
-/* Mismo padding horizontal en th y td para que encabezado y contenido coincidan */
-.cartera-table th,
-.cartera-table td {
-  padding: 12px 16px;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-
-/* Encabezado: más liviano que las celdas y con fondo gris para separarlo del cuerpo */
-.cartera-table th {
-  padding-block: 10px;
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  background: var(--color-background);
-  box-shadow:
-    inset 0 1px 0 var(--color-border),
-    0 1px 0 var(--color-border);
-}
-
-.cartera-table td {
-  color: var(--color-text);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Primera y última columna alineadas con el título, los filtros y los totales */
-.cartera-table th:first-child,
-.cartera-table td:first-child {
-  padding-left: var(--spacing-lg);
-}
-
-.cartera-table th:last-child,
-.cartera-table td:last-child {
-  padding-right: var(--spacing-lg);
-}
-
-/* Alineación por columna (aplica igual a th y td) */
-.col-left {
-  text-align: left;
-}
-
-.col-right {
-  text-align: right;
-}
-
-.col-center {
-  text-align: center;
-}
-
-/* Números con ancho de dígito uniforme */
-.deuda,
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
+.cm,
 .deuda {
   font-weight: 600;
+  white-space: nowrap;
 }
-
-/* Acciones sugeridas */
-.col-acciones {
-  width: 220px;
-  min-width: 180px;
-  max-width: 220px;
-}
-
-.cartera-table td.acciones {
-  white-space: normal;
-  line-height: 1.4;
-}
-
-.cartera-table .cm {
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
-.cartera-table .empty {
-  padding: 40px;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-.cm-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.cm-link:hover {
-  text-decoration: underline;
-}
-
-.cm-link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
 .contribuyente {
+  min-width: 160px;
   font-weight: 500;
 }
-
-.documento {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--texto-xs);
-  font-weight: 400;
-  color: var(--color-text-secondary);
+.acciones {
+  min-width: 170px;
 }
-
 .clickable-row {
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
-
-.clickable-row:hover,
-.clickable-row:focus-within {
+.clickable-row:is(:hover, :focus-within) {
   background-color: var(--color-surface-secondary);
 }
-
-.estado.si {
-  color: var(--color-temprana);
+.cm-link {
+  font-weight: inherit;
 }
-
-.estado.no,
-.contacto.sin-datos {
-  color: var(--color-text-secondary);
-}
-
-.gestiones {
-  font-weight: 500;
-}
-
 .accion-principal {
   display: -webkit-box;
   overflow: hidden;
@@ -347,47 +228,16 @@ function alternarAcciones(id: number) {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-
 .accion-principal.completa {
   display: block;
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
 }
-
-/* Resto de las acciones, en la misma celda y con el mismo estilo que la principal */
 .acciones-resto {
-  margin: 6px 0 0;
+  margin: var(--espacio-4) 0 0;
   padding: 0;
   list-style: none;
 }
-
 .acciones-resto li {
-  padding-top: 6px;
+  padding-block: var(--espacio-4);
   border-top: 1px solid var(--color-border);
-}
-
-.acciones-resto li + li {
-  margin-top: 6px;
-}
-
-.acciones-mas {
-  display: block;
-  margin-top: 4px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-primary);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.acciones-mas:hover {
-  text-decoration: underline;
-}
-
-.acciones-mas:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
 }
 </style>

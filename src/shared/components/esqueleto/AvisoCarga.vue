@@ -7,5 +7,5 @@ withDefaults(defineProps<{ activo: boolean; texto?: string }>(), { texto: 'Carga
 </script>
 
 <template>
-  <p class="solo-lector" aria-live="polite">{{ activo ? texto : '' }}</p>
+  <p class="sr-only" aria-live="polite">{{ activo ? texto : '' }}</p>
 </template>

@@ -4,7 +4,7 @@ import ReporteGestiones from '../components/ReporteGestiones.vue'
 </script>
 
 <template>
-  <PaginaLayout>
+  <PaginaLayout titulo="Gestiones">
     <ReporteGestiones />
   </PaginaLayout>
 </template>

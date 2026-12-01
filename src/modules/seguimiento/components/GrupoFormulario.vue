@@ -176,14 +176,14 @@ function descartar() {
 <template>
   <form
     v-enfocar
-    class="panel panel-cuerpo formulario"
+    class="formulario"
     aria-labelledby="titulo-grupo"
     novalidate
     @submit.prevent="guardar"
   >
     <header>
       <h2 id="titulo-grupo" class="panel-titulo">
-        {{ esNuevo ? 'Nuevo grupo' : 'Editar grupo' }}
+        {{ esNuevo ? 'Crear grupo' : 'Editar grupo' }}
       </h2>
       <p v-if="recuperado" class="panel-subtitulo" role="status">
         Recuperamos lo que estabas armando. Todavía no está guardado.
@@ -257,13 +257,13 @@ function descartar() {
       captura. Las capturas las ven todos los usuarios, con el nombre del grupo.
     </p>
     <p class="aviso-obligatorios">Los campos con * son obligatorios.</p>
-    <div v-if="error" class="error" role="alert">
+    <div v-if="error" class="alerta" role="alert">
       <p>{{ error }}</p>
       <button v-if="conflicto" type="button" class="boton" @click="confirmando = 'recargar'">
         Cargar la versión guardada
       </button>
     </div>
-    <div class="acciones">
+    <div class="botones">
       <button type="button" class="boton" :disabled="guardando" @click="cancelar">Cancelar</button>
       <button
         type="submit"
@@ -284,6 +284,7 @@ function descartar() {
     :procesando="recargando"
     :error="errorRecarga"
     clase-confirmar="confirmar-descarte"
+    peligro
     @confirmar="confirmar"
     @cancelar="confirmando = null"
   >
@@ -292,41 +293,16 @@ function descartar() {
 </template>
 
 <style scoped>
-.formulario,
-fieldset {
-  display: grid;
-  gap: var(--spacing-md);
-  min-width: 0;
+.formulario {
+  max-width: 960px;
 }
 fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
 }
 .subtitulo {
-  margin-bottom: var(--spacing-sm);
-  font-size: var(--texto-base);
+  margin-bottom: var(--espacio-8);
   font-weight: 600;
-}
-.error {
-  display: grid;
-  justify-items: start;
-  gap: var(--spacing-sm);
-  font-size: var(--texto-base);
-}
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-}
-@media (max-width: 599px) {
-  .acciones .boton {
-    flex: 1 1 100%;
-    min-height: 44px;
-  }
-  .acciones .boton-primario {
-    order: -1;
-  }
 }
 </style>

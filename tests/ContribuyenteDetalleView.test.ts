@@ -6,6 +6,8 @@ import ContribuyenteDetalleView from '../src/modules/contribuyentes/views/Contri
 import GestionesTab from '../src/modules/contribuyentes/components/GestionesTab.vue'
 import DatosContactoTab from '../src/modules/contribuyentes/components/DatosContactoTab.vue'
 import * as contribuyentes from '../src/modules/contribuyentes/services/contribuyenteService'
+import * as contactosApi from '../src/modules/contribuyentes/services/contactoService'
+import type { Contacto } from '../src/modules/contribuyentes/services/contactoService'
 import * as gestiones from '../src/modules/contribuyentes/services/gestionService'
 import { deuda } from './carteraFixtures'
 import { recordarRutaCartera } from '../src/modules/cartera/rutaCartera'
@@ -22,6 +24,7 @@ vi.mock('../src/modules/contribuyentes/services/contribuyenteService', async (im
   obtenerDeudasPorContribuyenteId: vi.fn(),
 }))
 vi.mock('../src/modules/contribuyentes/services/gestionService')
+vi.mock('../src/modules/contribuyentes/services/contactoService')
 const deudas: DeudaApi[] = ['82461', '81613', '81619'].map((cm, indice) => ({
   ...deuda((indice + 1) * 10, '90000668'),
   contribuyenteId: 405,
@@ -40,8 +43,16 @@ function montar() {
     },
   })
 }
+/** Texto de la cuenta elegida: en el selector o, si hay una sola, escrita al lado. */
+function cuentaElegida(w: ReturnType<typeof montar>) {
+  const selector = w.find<HTMLSelectElement>('#gestion-deuda')
+  return selector.exists()
+    ? (selector.element.selectedOptions[0]?.text ?? '')
+    : w.get('.cuenta-unica').text()
+}
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(contactosApi.obtenerContactos).mockResolvedValue([])
   navegar.mockImplementation(async ({ query }) => { route.query = query })
   localStorage.clear()
   localStorage.setItem(
@@ -99,7 +110,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
   it('la cabecera y Gestiones usan la deuda de cartera aunque no sea la primera, conservando el total del contribuyente', async () => {
     const w = montar()
     await flushPromises()
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81613')
     expect(w.get('.resumen').text()).not.toContain('82461')
     expect(gestiones.obtenerGestiones).toHaveBeenCalledWith(20, expect.any(AbortSignal))
@@ -113,7 +124,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
     await flushPromises()
     route.query = { deuda: '30' }
     await flushPromises()
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81619')
+    expect(cuentaElegida(w)).toContain('CM 81619')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81619')
     expect(gestiones.obtenerGestiones).toHaveBeenLastCalledWith(30, expect.any(AbortSignal))
     expect(contribuyentes.obtenerDeudasPorContribuyenteId).toHaveBeenCalledTimes(1)
@@ -123,7 +134,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
     route.query = { deudaId: '20' }
     const w = montar()
     await flushPromises()
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81613')
     expect(gestiones.obtenerGestiones).toHaveBeenCalledWith(20, expect.any(AbortSignal))
     w.unmount()
@@ -132,7 +143,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
     route.query = { deuda: '20', deudaId: '10' }
     const w = montar()
     await flushPromises()
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81613')
     expect(gestiones.obtenerGestiones).not.toHaveBeenCalledWith(10, expect.anything())
     w.unmount()
@@ -143,7 +154,8 @@ describe('CM de la deuda seleccionada en el detalle', () => {
       route.query = query as Record<string, string>
       const w = montar()
       await flushPromises()
-      expect(w.find('.resumen .meta').exists()).toBe(false)
+      expect(w.find('.datos-cuenta').exists()).toBe(false)
+    expect(w.get('.resumen').text()).not.toContain('CM')
       expect(w.text()).toContain('Elegí arriba la deuda o el padrón')
       expect(gestiones.obtenerGestiones).not.toHaveBeenCalled()
       await w.findAll('.pestanas button')[2]!.trigger('click')
@@ -156,7 +168,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
     vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockResolvedValue([deudas[1]!])
     const w = montar()
     await flushPromises()
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81613')
     expect(gestiones.obtenerGestiones).toHaveBeenCalledWith(20, expect.any(AbortSignal))
     w.unmount()
@@ -185,7 +197,7 @@ describe('CM de la deuda seleccionada en el detalle', () => {
     await tab.get('form').trigger('submit')
     await flushPromises()
     expect(gestiones.guardarGestion).toHaveBeenCalledWith(expect.objectContaining({ deudaId: 20 }))
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81613')
     w.unmount()
   })
@@ -213,13 +225,17 @@ describe('segmento del resumen con distintos PadTipo', () => {
     expect(w.findAll('.resumen .stat dd')[0]!.text()).toBe('100 días')
     expect(w.findAll('.resumen .stat dd')[1]!.text()).toBe('08/07/2026')
     expect(w.get('.deuda-monto').text()).toContain('600,00')
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 82461')
+    // El total de la persona no se mezcla con los datos de la cuenta elegida
+    expect(w.get('.cuenta-importe').text()).toContain('100,00')
+    expect(w.get('.cuenta-segmento').text()).toBe('Mora Temprana')
+    expect(w.get('.cuenta-segmento').classes()).not.toContain('tardia')
+    expect(cuentaElegida(w)).toContain('CM 82461')
     expect(w.get('.contexto-deuda').text()).toContain('CM 82461')
     expect(gestiones.obtenerGestiones).toHaveBeenCalledWith(10, expect.any(AbortSignal))
     route.query = { deuda: '30' }
     await flushPromises()
     expect(w.get('.resumen .segmento-badge').text()).toBe('Mora Tardía')
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81619')
+    expect(cuentaElegida(w)).toContain('CM 81619')
     w.unmount()
   })
   it.each([true, false])(
@@ -270,7 +286,7 @@ describe('navegación entre padrones del contribuyente', () => {
     await w.get('button[aria-label*="CM 81619"]').trigger('click')
     await flushPromises()
     expect(navegar).toHaveBeenCalledWith({ query: { deuda: '30', referencia: 'cartera' } })
-    expect(w.get('.resumen .cuenta-cm').text()).toBe('CM 81619')
+    expect(cuentaElegida(w)).toContain('CM 81619')
     expect(w.get('.contexto-deuda').text()).toContain('CM 81619')
     expect(gestiones.obtenerGestiones).toHaveBeenLastCalledWith(30, expect.any(AbortSignal))
     expect(contribuyentes.obtenerDeudasPorContribuyenteId).toHaveBeenCalledTimes(1)
@@ -304,7 +320,7 @@ describe('navegación entre padrones del contribuyente', () => {
 })
 
 
-describe('identificación de la cuenta en el encabezado', () => {
+describe('identificación de la cuenta elegida', () => {
   it('muestra origen y CM de la deuda seleccionada y los actualiza juntos', async () => {
     const datos = deudas.map(d => ({ ...d, padron: { ...d.padron } }))
     datos[1]!.padron.origen = 'SUCIVE'
@@ -312,19 +328,20 @@ describe('identificación de la cuenta en el encabezado', () => {
     vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockResolvedValue(datos)
     const w = montar()
     await flushPromises()
-    expect(w.get('.cuenta-origen').text()).toBe('SUCIVE')
-    expect(w.get('.cuenta-cm').text()).toBe('CM 81613')
+    expect(cuentaElegida(w)).toContain('CM 81613 · SUCIVE · Padrón 000987')
+    expect(w.get('.cuenta-importe').text()).toContain('200,00')
     route.query = { deuda: '30' }
     await flushPromises()
-    expect(w.get('.cuenta-origen').text()).toBe('Intendencia')
-    expect(w.get('.cuenta-cm').text()).toBe('CM 81619')
+    expect(cuentaElegida(w)).toContain('CM 81619 · Intendencia')
+    expect(w.get('.cuenta-importe').text()).toContain('300,00')
     expect(w.get('.deuda-monto').text()).toContain('600,00')
   })
   it('sin selección válida entre varios padrones no muestra una cuenta arbitraria', async () => {
     route.query = {}
     const w = montar()
     await flushPromises()
-    expect(w.find('.resumen .meta').exists()).toBe(false)
+    expect(w.find('.datos-cuenta').exists()).toBe(false)
+    expect(w.get('.resumen').text()).not.toContain('CM')
   })
 })
 
@@ -334,19 +351,19 @@ it('muestra la fecha de sincronización del padrón seleccionado y la cambia al 
   vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockResolvedValue(datos)
   const w = montar()
   await flushPromises()
-  expect(w.get('.actualizacion-padron').text()).toBe('Padrón sincronizado: 27/10/2026 17:05')
+  expect(w.get('.actualizacion-padron').text()).toBe('Cuenta sincronizada: 27/10/2026 17:05')
   route.query = { deuda: '30' }
   await flushPromises()
-  expect(w.get('.actualizacion-padron').text()).toBe('Padrón sincronizado: 30/10/2026 18:30')
+  expect(w.get('.actualizacion-padron').text()).toBe('Cuenta sincronizada: 30/10/2026 18:30')
 })
 
 describe('volver a la cartera', () => {
-  it('«Volver» restaura la búsqueda, los filtros y la página de la cartera', async () => {
+  it('«← Cartera» restaura la búsqueda, los filtros y la página de la cartera', async () => {
     vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockResolvedValue(deudas)
     recordarRutaCartera('/cartera?q=luna&segmento=tardia&pagina=4')
     const w = montar()
     await flushPromises()
-    const volver = w.findAllComponents(RouterLinkStub).find((l) => l.text() === 'Volver')!
+    const volver = w.findAllComponents(RouterLinkStub).find((l) => l.text() === 'Cartera')!
     expect(volver.props('to')).toBe('/cartera?q=luna&segmento=tardia&pagina=4')
   })
 })
@@ -360,5 +377,104 @@ describe('elegir deuda desde Gestiones', () => {
     w.findComponent(GestionesTab).vm.$emit('seleccionar', 20)
     await flushPromises()
     expect(navegar).toHaveBeenLastCalledWith({ query: { deuda: '20' } })
+  })
+})
+
+describe('carga y ausencia de datos', () => {
+  it('no dice que faltan deudas mientras carga: solo con una respuesta vacía', async () => {
+    let responder!: (d: DeudaApi[]) => void
+    vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockReturnValueOnce(
+      new Promise((r) => (responder = r)),
+    )
+    const w = montar()
+    await flushPromises()
+    expect(w.text()).not.toContain('No encontramos deudas')
+    responder([])
+    await flushPromises()
+    expect(w.text()).toContain('No encontramos deudas vigentes para este contribuyente.')
+    expect(contactosApi.obtenerContactos).not.toHaveBeenCalled()
+  })
+  it('ante un error lo anuncia, no dice que faltan deudas y permite reintentar', async () => {
+    vi.mocked(contribuyentes.obtenerDeudasPorContribuyenteId).mockRejectedValueOnce(new Error('x'))
+    const w = montar()
+    await flushPromises()
+    expect(w.get('[role="alert"]').text()).toContain('No se pudieron cargar los datos')
+    expect(w.text()).not.toContain('No encontramos deudas')
+    await w.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(w.get('.nombre').text()).toBe('Lucia Valentina Luna Nunez')
+  })
+})
+
+describe('contactos en el encabezado', () => {
+  const contacto = (id: number, extra: Partial<Contacto> = {}): Contacto => ({
+    id, tipoContacto: 'TELEFONO', valor: '099 000 00' + id, esDeContribuyente: true, origen: 'MANUAL', ...extra,
+  })
+  it('muestra uno de cada tipo del contribuyente, nunca de un tercero, y un acceso a todos', async () => {
+    vi.mocked(contactosApi.obtenerContactos).mockResolvedValue([
+      contacto(1, { esDeContribuyente: false }), contacto(2), contacto(3),
+      contacto(4, { tipoContacto: 'EMAIL', valor: 'ana@example.test' }),
+    ])
+    const w = montar()
+    await flushPromises()
+    expect(w.findAll('.resumen a').map((a) => a.attributes('href'))).toEqual([
+      'tel:099000002', 'mailto:ana@example.test',
+    ])
+    expect(w.get('.resumen').text()).not.toContain('099 000 001')
+    await w.findAll('.resumen button').find((b) => b.text().includes('Ver todos'))!.trigger('click')
+    expect(w.get('[role="tab"][aria-selected="true"]').text()).toBe('Contacto')
+  })
+  it('si solo hay contactos de terceros lo aclara', async () => {
+    vi.mocked(contactosApi.obtenerContactos).mockResolvedValue([contacto(1, { esDeContribuyente: false })])
+    const w = montar()
+    await flushPromises()
+    expect(w.get('.contactos').text()).toContain('Sin teléfono ni correo del contribuyente')
+    expect(w.get('.contactos').text()).toContain('Ver todos los contactos (1)')
+  })
+  it('si fallan, la ficha se muestra igual y se pueden reintentar', async () => {
+    vi.mocked(contactosApi.obtenerContactos).mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce([contacto(2)])
+    const w = montar()
+    await flushPromises()
+    expect(w.get('.deuda-monto').text()).toContain('600,00')
+    expect(w.get('.contactos').text()).toContain('No se pudieron cargar los contactos')
+    await w.get('.contactos button').trigger('click')
+    await flushPromises()
+    expect(w.get('.contactos').text()).toContain('099 000 002')
+  })
+  it('los pide una vez por persona y no muestra los de la ficha anterior', async () => {
+    vi.mocked(contactosApi.obtenerContactos).mockResolvedValueOnce([contacto(2)])
+    const w = montar()
+    await flushPromises()
+    route.query = { deuda: '30' }
+    await flushPromises()
+    expect(contactosApi.obtenerContactos).toHaveBeenCalledTimes(1)
+    vi.mocked(contactosApi.obtenerContactos).mockReturnValueOnce(new Promise(() => undefined))
+    route.params.contribuyenteId = '406'
+    await flushPromises()
+    expect(w.text()).not.toContain('099 000 002')
+  })
+})
+
+describe('gestión sin guardar', () => {
+  it('sigue al ir a Contacto y volver, y también al salir de la ficha y volver a entrar', async () => {
+    const pinia = createPinia()
+    const abrir = () =>
+      mount(ContribuyenteDetalleView, {
+        global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub, DatosContactoTab: true } },
+      })
+    const w = abrir()
+    await flushPromises()
+    await w.get('.registrar').trigger('click')
+    await w.get('#gestion-observacion').setValue('TEXTO IMPORTANTE')
+    await w.findAll('[role="tab"]')[2]!.trigger('click')
+    expect(w.find('#gestion-observacion').exists()).toBe(false)
+    await w.findAll('[role="tab"]')[0]!.trigger('click')
+    await flushPromises()
+    expect(w.get<HTMLTextAreaElement>('#gestion-observacion').element.value).toBe('TEXTO IMPORTANTE')
+    expect(w.text()).toContain('Recuperamos lo que estabas escribiendo')
+    w.unmount()
+    const otra = abrir()
+    await flushPromises()
+    expect(otra.get<HTMLTextAreaElement>('#gestion-observacion').element.value).toBe('TEXTO IMPORTANTE')
   })
 })

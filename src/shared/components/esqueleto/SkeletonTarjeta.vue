@@ -15,7 +15,7 @@ withDefaults(defineProps<{ titulo?: string; nota?: boolean }>(), { titulo: undef
     <span v-if="titulo" class="titulo-real">{{ titulo }}</span>
     <SkeletonBloque v-else class="titulo" ancho="45%" />
     <SkeletonBloque class="valor" ancho="60%" />
-    <SkeletonBloque v-if="nota" class="nota" ancho="80%" />
+    <SkeletonBloque v-if="nota" class="detalle" ancho="80%" />
   </article>
 </template>
 
@@ -23,7 +23,7 @@ withDefaults(defineProps<{ titulo?: string; nota?: boolean }>(), { titulo: undef
 .tarjeta-esqueleto {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--espacio-8);
 }
 
 .titulo,
@@ -40,7 +40,7 @@ withDefaults(defineProps<{ titulo?: string; nota?: boolean }>(), { titulo: undef
   line-height: 1.2;
 }
 
-.nota {
+.detalle {
   font-size: var(--texto-sm);
 }
 </style>

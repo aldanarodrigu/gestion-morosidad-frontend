@@ -159,11 +159,11 @@ onMounted(cargar)
       <p class="descripcion">Catálogo de acciones de cobranza para registrar gestiones.</p>
       <button
         v-if="puedeAdministrar && !formulario && !cargando && !error"
-        class="primario agregar"
+        class="boton boton-primario agregar"
         type="button"
         @click="abrirFormulario()"
       >
-        + Crear acción
+        Crear acción
       </button>
     </header>
     <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
@@ -213,23 +213,23 @@ onMounted(cargar)
         <p class="aviso-obligatorios">Los campos con * son obligatorios.</p>
       </fieldset>
       <p v-if="cargandoSegmentos" role="status" class="ayuda">Cargando segmentos...</p>
-      <div v-else-if="errorSegmentos" role="alert" class="error">
+      <div v-else-if="errorSegmentos" role="alert" class="alerta">
         <p>{{ errorSegmentos }}</p>
-        <button type="button" class="secundario" @click="cargarSegmentos">Reintentar</button>
+        <button type="button" class="boton" @click="cargarSegmentos">Reintentar</button>
       </div>
       <p v-else-if="!segmentos.length" class="ayuda">No hay segmentos de mora disponibles.</p>
-      <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
+      <p v-if="errorFormulario" role="alert" class="alerta">{{ errorFormulario }}</p>
       <div class="botones">
         <button
           type="button"
-          class="secundario"
+          class="boton"
           :disabled="guardandoFormulario"
           @click="cerrarFormulario"
         >
           Cancelar</button
         ><button
           type="submit"
-          class="primario"
+          class="boton boton-primario"
           :disabled="
             guardandoFormulario || cargandoSegmentos || !!errorSegmentos || !segmentos.length
           "
@@ -257,9 +257,9 @@ onMounted(cargar)
       </li>
     </ul>
     <template v-else-if="cargando" />
-    <div v-else-if="error" role="alert" class="error">
+    <div v-else-if="error" role="alert" class="alerta">
       <p>{{ error }}</p>
-      <button type="button" class="secundario" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <p v-else-if="!acciones.length" class="ayuda">No hay acciones registradas.</p>
     <ul v-else class="lista">
@@ -283,7 +283,7 @@ onMounted(cargar)
           <button
             v-if="puedeAdministrar"
             type="button"
-            class="editar"
+            class="enlace editar"
             :disabled="!!formulario || guardando.has(accion.id)"
             :aria-label="`Editar ${accion.nombre}`"
             @click="abrirFormulario(accion)"
@@ -319,172 +319,91 @@ onMounted(cargar)
 </template>
 
 <style scoped>
+.acciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
+}
 .cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.formulario {
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-}
-h3 {
-  margin-bottom: 20px;
-  font-size: 14px;
-  font-weight: 500;
-}
-fieldset {
-  padding: 0;
-  margin: 0;
-  border: 0;
-  min-width: 0;
-}
-.campos {
-  display: grid;
-  /* Tantas columnas como entren (mín. 220px); una sola en móvil */
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-}
-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-input,
-select {
-  width: 100%;
-}
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.confirmacion {
-  margin: 0;
-  color: var(--color-temprana);
-}
-.mora {
-  margin: 4px 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-@media (max-width: 599px) {
-  .campos {
-    grid-template-columns: 1fr;
-  }
-}
-.acciones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  font-size: var(--texto-base);
+  gap: var(--espacio-8) var(--espacio-16);
 }
 .descripcion,
-.ayuda {
+.mora {
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
-  margin: 0;
 }
 .lista {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--color-border);
   list-style: none;
 }
-.accion {
+.accion,
+.titulo,
+.acciones-fila {
   display: flex;
   align-items: center;
+  gap: var(--espacio-8) var(--espacio-16);
+}
+.accion {
   justify-content: space-between;
-  gap: var(--spacing-md);
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding-block: var(--espacio-12);
+  border-bottom: 1px solid var(--color-border);
 }
 .informacion {
   min-width: 0;
 }
 .titulo {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.error-estado {
-  margin: 8px 0 0;
-  color: var(--color-tardia);
-  font-size: var(--texto-sm);
-}
-.nombre {
-  color: var(--color-text);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.estado {
-  color: var(--color-primary);
-  font-size: var(--texto-sm);
-  flex-shrink: 0;
-}
-.estado.inactiva {
-  color: var(--color-text-secondary);
-}
-.error p {
-  margin: 0 0 12px;
 }
 .acciones-fila {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
   flex-shrink: 0;
 }
-.editar {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
+.nombre {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.error-estado {
+  color: var(--color-error);
   font-size: var(--texto-sm);
 }
-.editar:disabled {
-  color: var(--color-text-secondary);
-  cursor: not-allowed;
-}
 
+/* Interruptor: la zona táctil es más grande que el dibujo */
 .interruptor-esqueleto {
   flex-shrink: 0;
-  --radius-sm: 20px;
 }
 .interruptor {
   position: relative;
-  width: 34px;
-  height: 18px;
   flex-shrink: 0;
+  width: 44px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 20px;
-  background: var(--color-text-light);
-  transition: background-color 0.15s;
+  border-radius: 14px;
+  background: var(--color-borde-control);
+}
+/* 44px para tocar, sin agrandar el dibujo */
+.interruptor::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .interruptor.encendido {
   background: var(--color-primary);
 }
 .perilla {
-  display: block;
-  width: 14px;
-  height: 14px;
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: white;
+  background: var(--color-surface);
   transition: transform 0.15s;
 }
 .encendido .perilla {
@@ -493,15 +412,5 @@ select {
 .interruptor:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-@media (prefers-reduced-motion: reduce) {
-  .interruptor,
-  .perilla {
-    transition: none;
-  }
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 </style>

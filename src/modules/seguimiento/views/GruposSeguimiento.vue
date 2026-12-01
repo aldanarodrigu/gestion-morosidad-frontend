@@ -192,29 +192,29 @@ async function eliminar() {
 </script>
 
 <template>
-  <PaginaLayout>
-    <template v-if="!borradores.grupo" #barra>
-      <div class="barra">
-        <label v-if="hayGrupos" class="campo-form elegir"
-          >Grupo
-          <select v-model="elegido" @change="elegido !== null && ver(elegido)">
-            <option v-if="elegido === null" :value="null" disabled>Elegí un grupo</option>
-            <option v-for="g in grupos" :key="g.id" :value="g.id">
-              {{ g.nombre }} ({{ g.cantidadCuentas }})
-            </option>
-          </select>
-        </label>
-        <button
-          ref="botonNuevo"
-          type="button"
-          class="boton boton-control nuevo-grupo"
-          :class="{ 'boton-primario': grupos && !hayGrupos }"
-          :disabled="!grupos"
-          @click="nuevo"
-        >
-          + Nuevo grupo
-        </button>
-      </div>
+  <PaginaLayout titulo="Seguimiento de cuentas">
+    <template v-if="!borradores.grupo" #acciones>
+      <button
+        ref="botonNuevo"
+        type="button"
+        class="boton nuevo-grupo"
+        :class="{ 'boton-primario': grupos && !hayGrupos }"
+        :disabled="!grupos"
+        @click="nuevo"
+      >
+        Crear grupo
+      </button>
+    </template>
+    <template v-if="!borradores.grupo && hayGrupos" #barra>
+      <label v-if="hayGrupos" class="campo-form elegir"
+        >Grupo
+        <select v-model="elegido" @change="elegido !== null && ver(elegido)">
+          <option v-if="elegido === null" :value="null" disabled>Elegí un grupo</option>
+          <option v-for="g in grupos" :key="g.id" :value="g.id">
+            {{ g.nombre }} ({{ g.cantidadCuentas }})
+          </option>
+        </select>
+      </label>
     </template>
 
     <GrupoFormulario
@@ -233,11 +233,11 @@ async function eliminar() {
         @reintentar="cargar"
       >
         <template #esqueleto><SkeletonBloque forma="rect" alto="120px" /></template>
-        <p v-if="noExiste" class="aviso" role="alert">
+        <p v-if="noExiste" class="alerta" role="alert">
           Ese grupo no existe o no es tuyo.
           {{ hayGrupos ? 'Elegí otro de la lista.' : 'Podés crear uno nuevo.' }}
         </p>
-        <section v-else-if="grupos && !hayGrupos" class="panel panel-cuerpo vacio">
+        <section v-else-if="grupos && !hayGrupos" class="vacio">
           <h2 class="panel-titulo">Todavía no tenés grupos</h2>
           <p class="panel-subtitulo">
             Elegí las cuentas una sola vez, guardalas con un nombre y después mirá su avance con un
@@ -279,7 +279,7 @@ async function eliminar() {
                   </button>
                   <button
                     type="button"
-                    class="boton eliminar"
+                    class="boton boton-peligro eliminar"
                     @click="((errorEliminar = ''), (confirmarEliminar = true))"
                   >
                     Eliminar
@@ -290,7 +290,7 @@ async function eliminar() {
                 «Guardar captura» guarda una foto de hoy, visible para todos los usuarios con el
                 nombre del grupo. No cambia el punto de partida.
               </p>
-              <p v-if="errorAccion" class="error" role="alert">{{ errorAccion }}</p>
+              <p v-if="errorAccion" class="alerta" role="alert">{{ errorAccion }}</p>
               <AvanceGrupo :cuentas="avance.cuentas" />
             </template>
           </EstadoConsulta>
@@ -306,6 +306,7 @@ async function eliminar() {
       :procesando="eliminando"
       :error="errorEliminar"
       clase-confirmar="confirmar-eliminar"
+      peligro
       @confirmar="eliminar"
       @cancelar="confirmarEliminar = false"
     >
@@ -315,69 +316,28 @@ async function eliminar() {
 </template>
 
 <style scoped>
-.barra,
+.elegir {
+  max-width: 400px;
+}
+.resultado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
+}
+.resultado:focus:not(:focus-visible) {
+  outline: none;
+}
 .cabecera,
 .acciones {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: var(--spacing-md);
+  align-items: center;
+  gap: var(--espacio-8);
 }
-.barra,
 .cabecera {
   justify-content: space-between;
 }
-.elegir {
-  flex: 0 1 360px;
-}
-.nuevo-grupo {
-  margin-left: auto;
-}
-.acciones {
-  gap: var(--spacing-sm);
-}
-.resultado {
-  display: grid;
-  gap: var(--spacing-md);
-  min-width: 0;
-}
-.resultado:focus {
-  outline: none;
-}
-.resultado:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 6px;
-  border-radius: var(--radius-sm);
-}
 .cabecera h2 {
-  font-size: var(--titulo-pantalla);
   overflow-wrap: anywhere;
-}
-.eliminar {
-  color: var(--color-tardia);
-}
-.confirmacion,
-.aviso,
-.error {
-  font-size: var(--texto-base);
-}
-.confirmacion {
-  color: var(--color-temprana);
-  font-weight: 500;
-}
-@media (max-width: 599px) {
-  .barra > * {
-    flex: 1 1 100%;
-  }
-  .barra .boton,
-  .acciones .boton {
-    min-height: 44px;
-  }
-  .acciones {
-    width: 100%;
-  }
-  .acciones .boton {
-    flex: 1 1 auto;
-  }
 }
 </style>

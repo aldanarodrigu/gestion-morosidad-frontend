@@ -73,7 +73,7 @@ function ancho(columna: number, fila: number) {
 
 <style scoped>
 td {
-  padding: var(--esqueleto-celda-padding, 12px 16px);
+  padding: var(--esqueleto-celda-padding, var(--espacio-12) var(--espacio-16));
   border-bottom: var(--esqueleto-celda-borde, 1px solid var(--color-border));
   vertical-align: middle;
 }
@@ -84,7 +84,7 @@ td {
 
 /* Imita las líneas secundarias (11–12px con un pequeño margen superior) */
 .detalle {
-  margin-top: 4px;
-  font-size: var(--texto-xs);
+  margin-top: var(--espacio-4);
+  font-size: var(--texto-sm);
 }
 </style>

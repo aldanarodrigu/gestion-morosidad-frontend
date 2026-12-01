@@ -9,15 +9,14 @@ const route = useRoute()
 </script>
 
 <template>
-  <PaginaLayout>
-    <section class="panel panel-cuerpo no-encontrada" aria-labelledby="no-encontrada-titulo">
-      <h1 id="no-encontrada-titulo" class="panel-titulo">Página no encontrada</h1>
-      <p class="ayuda-texto">
+  <PaginaLayout titulo="Página no encontrada">
+    <div class="no-encontrada">
+      <p class="texto">
         La dirección <code>{{ route.fullPath }}</code> no existe o ya no está disponible. Revisá que
         esté bien escrita o volvé al inicio.
       </p>
       <RouterLink :to="auth.inicio" class="boton boton-primario">Ir al inicio</RouterLink>
-    </section>
+    </div>
   </PaginaLayout>
 </template>
 
@@ -25,17 +24,11 @@ const route = useRoute()
 .no-encontrada {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-16);
 }
-
-.no-encontrada .boton {
-  margin-top: var(--spacing-sm);
-}
-
 code {
-  overflow-wrap: anywhere;
-  color: var(--color-text);
   font-family: inherit;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 </style>

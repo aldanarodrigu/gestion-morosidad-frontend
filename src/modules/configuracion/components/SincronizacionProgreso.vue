@@ -161,20 +161,20 @@ const textoAccesible = computed(() =>
 </template>
 <style scoped>
 .progreso-sincronizacion {
-  margin-top: 18px;
+  margin-top: var(--espacio-16);
 }
 .etapas {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--espacio-12);
   padding: 0;
-  margin: 0 0 22px;
+  margin: 0 0 var(--espacio-24);
   list-style: none;
 }
 .etapas li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espacio-8);
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
 }
@@ -200,20 +200,20 @@ const textoAccesible = computed(() =>
 .hecha .numero {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: white;
+  color: var(--color-surface);
 }
 .detenida,
 .detenida .numero {
-  color: var(--color-tardia) !important;
-  border-color: var(--color-tardia);
+  color: var(--color-error) !important;
+  border-color: var(--color-error);
 }
 .barra-cabecera {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espacio-8);
   font-size: var(--texto-sm);
-  margin-bottom: 8px;
+  margin-bottom: var(--espacio-8);
 }
 .barra-cabecera strong span {
   font-weight: 400;
@@ -223,7 +223,7 @@ const textoAccesible = computed(() =>
   height: 10px;
   overflow: hidden;
   background: var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 .avance {
   display: block;
@@ -232,59 +232,35 @@ const textoAccesible = computed(() =>
   transition: width 0.25s ease;
 }
 .fallo .avance {
-  background: var(--color-tardia);
+  background: var(--color-error);
 }
 .indeterminado {
   position: absolute;
   inset: 0 auto 0 0;
   width: 42%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-primary) 35%,
-    color-mix(in srgb, var(--color-primary) 65%, white) 65%,
-    transparent
-  );
-  border-radius: 10px;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
   animation: descargando 1.8s linear infinite;
-}
-.descarga-activa .avance {
-  background-image: repeating-linear-gradient(
-    115deg,
-    transparent 0 10px,
-    rgb(255 255 255 / 22%) 10px 20px
-  );
-  background-size: 44px 100%;
-  animation: rayas-descarga 1.2s linear infinite;
-}
-@keyframes rayas-descarga {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 44px 0;
-  }
 }
 .metricas {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 28px;
-  margin: 16px 0 0;
+  gap: var(--espacio-12) var(--espacio-24);
+  margin: var(--espacio-16) 0 0;
 }
 .metricas dt {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   color: var(--color-text-secondary);
 }
 .metricas dd {
-  margin: 4px 0 0;
+  margin: var(--espacio-4) 0 0;
   font-size: var(--texto-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.pagina-actual,
-.ayuda {
-  margin-top: 12px;
-  font-size: var(--texto-xs);
+.pagina-actual {
+  margin-top: var(--espacio-12);
+  font-size: var(--texto-sm);
   color: var(--color-text-secondary);
   line-height: 1.6;
 }
@@ -310,14 +286,11 @@ const textoAccesible = computed(() =>
   .avance {
     transition: none;
   }
-  .descarga-activa .avance {
-    animation: none;
-  }
 }
 @media (max-width: 599px) {
   .etapas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: var(--espacio-12);
   }
 }
 </style>

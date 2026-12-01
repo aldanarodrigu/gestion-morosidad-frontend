@@ -67,7 +67,7 @@ function salir() {
 <template>
   <dialog
     ref="dialogo"
-    class="sesion-vencida"
+    class="dialogo sesion-vencida"
     aria-labelledby="sesion-vencida-titulo"
     aria-describedby="sesion-vencida-texto"
     @cancel.prevent
@@ -108,46 +108,11 @@ function salir() {
 </template>
 
 <style scoped>
-.sesion-vencida {
-  width: min(420px, calc(100vw - 32px));
-  margin: auto;
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-top: 4px solid var(--color-primary);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-md);
-}
-
-/* Fondo oscuro y desenfocado: la pantalla sigue ahí, pero no se puede usar hasta ingresar */
-.sesion-vencida::backdrop {
-  background: rgb(16 24 40 / 45%);
-  backdrop-filter: blur(2px);
-}
-
 form {
   display: grid;
-  gap: 10px;
+  gap: var(--espacio-12);
 }
-
-h2 {
-  font-size: var(--titulo-panel);
-}
-
-.usuario {
-  margin-top: 4px;
-  font-size: var(--texto-base);
-}
-
 input {
   width: 100%;
-}
-
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-sm);
 }
 </style>

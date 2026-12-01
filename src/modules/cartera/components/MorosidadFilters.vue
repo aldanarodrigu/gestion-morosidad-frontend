@@ -21,9 +21,8 @@ export interface CarteraFilters {
 
 const filters = defineModel<CarteraFilters>({ required: true })
 
-defineProps<{ exportando?: boolean; puedeExportar?: boolean }>()
-
-const emit = defineEmits<{ export: [] }>()
+/** En móvil, todo salvo la búsqueda se abre con un botón. */
+const abiertos = ref(false)
 
 const tiposPadron = ref<string[]>([])
 const {
@@ -111,9 +110,9 @@ const opcionesOrden = [
 </script>
 
 <template>
-  <div class="morosidad-filters">
+  <div class="morosidad-filters" :class="{ abiertos }">
     <section class="filters" role="search" aria-label="Filtros de cartera">
-      <label class="campo search-box">
+      <label class="campo-form search-box">
         <span class="etiqueta">Buscar</span>
         <input
           v-model="filters.search"
@@ -123,7 +122,16 @@ const opcionesOrden = [
         />
       </label>
 
-      <label class="campo">
+      <button
+        type="button"
+        class="boton abrir-filtros"
+        :aria-expanded="abiertos"
+        @click="abiertos = !abiertos"
+      >
+        Filtros y orden<template v-if="filtrosActivos"> ({{ filtrosActivos }})</template>
+      </button>
+
+      <label class="campo-form plegable">
         <span class="etiqueta">Segmento</span>
         <select v-model="filters.segmento">
           <option value="">Todos</option>
@@ -133,7 +141,7 @@ const opcionesOrden = [
         </select>
       </label>
 
-      <div class="campo">
+      <div class="campo-form plegable">
         <label class="etiqueta" for="filtro-padtipo">PadTipo</label>
         <select
           id="filtro-padtipo"
@@ -149,12 +157,9 @@ const opcionesOrden = [
           </option>
           <option v-for="tipo in tiposPadron" :key="tipo" :value="tipo">{{ tipo }}</option>
         </select>
-        <button v-if="errorTipos" type="button" class="reintentar" @click="cargarTiposPadron">
-          {{ errorCargaTipos }} Reintentar
-        </button>
       </div>
 
-      <label class="campo">
+      <label class="campo-form plegable">
         <span class="etiqueta">Origen</span>
         <select v-model="filters.origen">
           <option value="">Todos</option>
@@ -163,7 +168,7 @@ const opcionesOrden = [
         </select>
       </label>
 
-      <label class="campo">
+      <label class="campo-form plegable">
         <span class="etiqueta">Contacto</span>
         <select v-model="filters.contacto">
           <option value="">Todos</option>
@@ -172,7 +177,7 @@ const opcionesOrden = [
         </select>
       </label>
 
-      <label class="campo">
+      <label class="campo-form plegable">
         <span class="etiqueta">Deuda desde</span>
         <input
           v-model="filters.desde"
@@ -183,7 +188,7 @@ const opcionesOrden = [
         />
       </label>
 
-      <label class="campo">
+      <label class="campo-form plegable">
         <span class="etiqueta">Deuda hasta</span>
         <input
           v-model="filters.hasta"
@@ -196,7 +201,7 @@ const opcionesOrden = [
 
       <button
         type="button"
-        class="limpiar"
+        class="boton limpiar plegable"
         :disabled="filtrosActivos === 0"
         :aria-label="
           filtrosActivos
@@ -209,10 +214,10 @@ const opcionesOrden = [
       </button>
     </section>
 
-    <p v-if="errorFechas" id="ayuda-fechas" class="error-fechas" role="alert">
+    <p v-if="errorFechas" id="ayuda-fechas" class="error-campo" role="alert">
       La fecha hasta debe ser igual o posterior a la fecha desde.
     </p>
-    <p v-else id="ayuda-fechas" class="ayuda-fechas">
+    <p v-else id="ayuda-fechas" class="ayuda plegable">
       Las fechas filtran por el inicio de la deuda impaga más antigua de cada padrón.
     </p>
 
@@ -230,7 +235,12 @@ const opcionesOrden = [
       </li>
     </ul>
 
-    <section class="table-options" aria-label="Opciones de la tabla">
+    <p v-if="errorTipos" class="error" role="alert">
+      {{ errorCargaTipos }}
+      <button type="button" class="enlace" @click="cargarTiposPadron">Reintentar</button>
+    </p>
+
+    <section class="table-options plegable" aria-label="Opciones de la tabla">
       <div class="group-option" role="group" aria-labelledby="agrupar-label">
         <span id="agrupar-label" class="option-label">Agrupar por</span>
 
@@ -258,16 +268,6 @@ const opcionesOrden = [
             </button>
           </div>
         </div>
-
-        <button
-          v-if="puedeExportar"
-          type="button"
-          class="export-button"
-          :disabled="exportando"
-          @click="emit('export')"
-        >
-          {{ exportando ? 'Exportando...' : 'Exportar' }}
-        </button>
       </div>
     </section>
   </div>
@@ -275,283 +275,138 @@ const opcionesOrden = [
 
 <style scoped>
 .morosidad-filters {
-  width: 100%;
-  padding: var(--spacing-lg);
-  background-color: var(--color-surface);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-
 .filters {
   display: grid;
   grid-template-columns: 2.5fr repeat(6, minmax(0, 1fr)) auto;
   align-items: end;
-  gap: var(--spacing-sm) var(--spacing-sm);
-  padding: var(--spacing-xs) 0;
+  gap: var(--espacio-12) var(--espacio-8);
 }
-
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.abrir-filtros {
+  display: none;
 }
-
-.etiqueta {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  font-weight: 500;
-}
-
-.error-fechas,
-.ayuda-fechas {
-  margin: var(--spacing-xs) 0 0;
-  font-size: var(--texto-sm);
-}
-
-.error-fechas {
-  color: var(--color-tardia);
-}
-
-.ayuda-fechas {
-  color: var(--color-text-secondary);
-}
-
-.reintentar {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
-  font: inherit;
-  font-size: var(--texto-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.limpiar {
-  height: var(--control-alto);
-  padding: 0 var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: var(--color-primary);
-  font-family: inherit;
-  font-size: var(--texto-base);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-}
-
-.limpiar:hover:not(:disabled) {
-  border-color: var(--color-primary);
-}
-
-.limpiar:disabled {
-  color: var(--color-text-light);
-  cursor: default;
-}
-
-.limpiar:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.filters input,
-.filters select {
-  width: 100%;
-  height: var(--control-alto);
-  font-family: inherit;
-}
-
-/* Foco, borde y transición: estilo común de campos (main.css) */
-
-.table-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-md);
-}
-
+.table-options,
 .group-option,
 .right-options,
-.sort-option {
+.sort-option,
+.checkbox-option,
+.filtros-activos {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.right-options,
-.sort-option {
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-8);
 }
-
+.table-options {
+  justify-content: space-between;
+}
 .option-label {
-  font-size: var(--texto-base);
   color: var(--color-text-secondary);
+  font-size: var(--texto-sm);
+  font-weight: 500;
+}
+.checkbox-option {
+  min-height: 28px;
+  color: var(--color-text);
+  font-size: var(--texto-base);
+  font-weight: 400;
 }
 
-/* Ordenar: grupo de botones unidos; el activo queda marcado con fondo */
+/* Orden: botones unidos; el elegido se marca también con el grosor */
 .segmentado {
   display: inline-flex;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
 }
-
 .sort-button {
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
+  min-height: var(--control-alto);
+  padding: 0 var(--espacio-12);
+  border: 1px solid var(--color-borde-control);
   background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: var(--texto-base);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+  color: var(--color-text-fuerte);
 }
-
 .sort-button + .sort-button {
-  border-left: 1px solid var(--color-border);
+  border-left: 0;
 }
-
-.sort-button:hover {
-  color: var(--color-primary);
+.sort-button:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
-
+.sort-button:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
 .sort-button.active {
-  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  background: var(--color-primary-light);
   color: var(--color-primary);
   font-weight: 600;
 }
-
 .sort-button:focus-visible {
-  outline-offset: -2px;
-}
-
-/* Exportar: mismo botón secundario que «Limpiar filtros» */
-.export-button {
-  height: 34px;
-  padding: 0 var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: var(--color-primary);
-  font-family: inherit;
-  font-size: var(--texto-base);
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-}
-
-.export-button:hover:not(:disabled) {
-  border-color: var(--color-primary);
-}
-
-.export-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  position: relative;
 }
 
 /* Filtros aplicados */
 .filtros-activos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: var(--spacing-sm) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-
 .filtros-activos li {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   max-width: 100%;
-  padding: 2px 4px 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, var(--color-border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
-  color: var(--color-primary);
+  padding-left: var(--espacio-8);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
   font-size: var(--texto-sm);
-  font-weight: 500;
 }
-
 .filtros-activos span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .quitar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
+  display: grid;
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: inherit;
-  cursor: pointer;
+  color: var(--color-primary);
 }
-
-.quitar:hover {
-  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
-}
-
 .quitar svg {
-  width: 14px;
-  height: 14px;
-}
-
-.sort-button:focus-visible,
-.export-button:focus-visible,
-.quitar:focus-visible,
-.checkbox-option input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.checkbox-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text);
-  font-size: var(--texto-base);
-  cursor: pointer;
-}
-
-.checkbox-option input {
   width: 16px;
   height: 16px;
-  margin: 0;
-  accent-color: var(--color-text-secondary);
-  cursor: pointer;
 }
 
 @media (max-width: 1439px) {
   .filters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-
   .search-box {
     grid-column: 1 / -1;
   }
-
   .limpiar {
     justify-self: start;
   }
 }
-
+@media (pointer: coarse), (max-width: 599px) {
+  .quitar {
+    width: 44px;
+    height: 44px;
+  }
+}
 @media (max-width: 599px) {
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .abrir-filtros {
+    display: inline-flex;
+    grid-column: 1 / -1;
+  }
+  .morosidad-filters:not(.abiertos) .plegable {
+    display: none;
   }
 }
 </style>

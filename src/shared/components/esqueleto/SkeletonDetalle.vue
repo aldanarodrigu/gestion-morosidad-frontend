@@ -30,12 +30,12 @@ withDefaults(defineProps<{ etiquetas: string[]; tipo?: 'valor' | 'campo'; column
 .detalle-esqueleto {
   display: grid;
   grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--espacio-12);
 }
 
 .campo {
   display: grid;
-  gap: 6px;
+  gap: var(--espacio-8);
 }
 
 .etiqueta {
@@ -44,7 +44,7 @@ withDefaults(defineProps<{ etiquetas: string[]; tipo?: 'valor' | 'campo'; column
 }
 
 .valor {
-  font-size: 14px;
+  font-size: var(--texto-base);
 }
 
 @media (max-width: 599px) {

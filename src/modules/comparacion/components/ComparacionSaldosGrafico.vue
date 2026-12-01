@@ -81,44 +81,41 @@ const delta = (c: SaldoCuenta) => `${c.despues > c.antes ? '+' : ''}${dinero(c.d
 <style scoped>
 .grafico-saldos {
   margin: 0;
-  padding: 20px var(--pagina-margen);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  padding-top: var(--espacio-16);
+  border-top: 1px solid var(--color-border);
 }
 figcaption {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
-  gap: 16px;
-  margin-bottom: 22px;
+  gap: var(--espacio-16);
+  margin-bottom: var(--espacio-24);
 }
 h2 {
-  font-size: var(--titulo-panel);
+  font-size: var(--texto-seccion);
 }
 figcaption p {
-  margin-top: 5px;
+  margin-top: var(--espacio-4);
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
 }
 .leyenda {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--espacio-4);
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .leyenda span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--espacio-8);
 }
 .leyenda i {
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 .color-anterior {
@@ -136,8 +133,8 @@ figcaption p {
   display: grid;
   grid-template-columns: 125px minmax(0, 1fr) 120px;
   align-items: center;
-  gap: 20px;
-  padding: 17px 0;
+  gap: var(--espacio-16);
+  padding: var(--espacio-16) 0;
 }
 .cuenta-grafico + .cuenta-grafico {
   border-top: 1px solid var(--color-border);
@@ -150,28 +147,28 @@ figcaption p {
 .identidad-cuenta span,
 .variacion-cuenta > span {
   display: block;
-  margin-top: 3px;
+  margin-top: var(--espacio-4);
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .barras-cuenta {
   display: grid;
-  gap: 10px;
+  gap: var(--espacio-12);
 }
 .fila-saldo {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) 115px;
-  gap: 12px;
+  gap: var(--espacio-12);
   align-items: center;
 }
 .etiqueta-barra {
   color: var(--color-text-secondary);
-  font-size: 10px;
+  font-size: var(--texto-sm);
 }
 .pista-barra {
   background: var(--color-background);
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .barra {
@@ -189,36 +186,35 @@ figcaption p {
 }
 .variacion-cuenta strong {
   display: block;
-  margin-top: 3px;
+  margin-top: var(--espacio-4);
   font-size: var(--texto-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .disminuyo {
-  color: var(--color-temprana);
+  color: var(--color-exito);
 }
 .aumento {
-  color: var(--color-tardia);
+  color: var(--color-error);
 }
 .limite,
-.nota-escala,
-.vacio {
+.nota-escala {
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .limite {
-  margin-bottom: 10px;
+  margin-bottom: var(--espacio-12);
 }
 .nota-escala {
   border-top: 1px solid var(--color-border);
-  padding-top: 14px;
-  margin-top: 8px;
+  padding-top: var(--espacio-12);
+  margin-top: var(--espacio-8);
 }
 @media (max-width: 599px) {
   .cuenta-grafico {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: var(--espacio-12);
   }
   .barras-cuenta {
     grid-column: 1 / -1;
@@ -230,15 +226,12 @@ figcaption p {
   }
 }
 @media (max-width: 599px) {
-  .grafico-saldos {
-    padding: 16px;
-  }
   .fila-saldo {
     grid-template-columns: 48px minmax(0, 1fr) 100px;
-    gap: 7px;
+    gap: var(--espacio-8);
   }
   .importe-barra {
-    font-size: var(--texto-xs);
+    font-size: var(--texto-sm);
   }
 }
 </style>

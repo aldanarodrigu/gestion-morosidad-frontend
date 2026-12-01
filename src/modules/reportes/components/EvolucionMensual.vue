@@ -12,28 +12,30 @@ const formatoMes = new Intl.DateTimeFormat('es-UY', {
 </script>
 
 <template>
-  <section class="panel evolucion" aria-labelledby="evolucion-titulo">
+  <section class="evolucion" aria-labelledby="evolucion-titulo">
     <header>
       <h2 id="evolucion-titulo">Evolución mensual y recaudación</h2>
       <p>Saldos al cierre y pagos registrados por mes y origen.</p>
     </header>
 
-    <div class="tabla-contenedor-datos">
-      <table class="tabla-datos tabla-a-ras" aria-labelledby="evolucion-titulo">
-        <thead>
-          <tr>
-            <th scope="col">Mes</th>
-            <th scope="col">Origen</th>
-            <th scope="col">Estado del cierre</th>
-            <th scope="col" class="numero">Saldo pendiente</th>
-            <th scope="col" class="numero">Pagos registrados</th>
+    <div class="tabla-contenedor-datos" role="group" aria-label="Evolución mensual" tabindex="0">
+      <table role="table" class="tabla-datos tabla-apilable" aria-labelledby="evolucion-titulo">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Mes</th>
+            <th role="columnheader" scope="col">Origen</th>
+            <th role="columnheader" scope="col">Estado del cierre</th>
+            <th role="columnheader" scope="col" class="numero">Saldo pendiente</th>
+            <th role="columnheader" scope="col" class="numero">Pagos registrados</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="fila in filas" :key="fila.mes + fila.origen">
-            <td class="mes">{{ formatoMes.format(new Date(fila.mes)) }}</td>
-            <td>{{ origen(fila.origen) }}</td>
-            <td>
+        <tbody role="rowgroup">
+          <tr role="row" v-for="fila in filas" :key="fila.mes + fila.origen">
+            <td data-etiqueta="Mes" role="cell" class="mes">
+              {{ formatoMes.format(new Date(fila.mes)) }}
+            </td>
+            <td data-etiqueta="Origen" role="cell">{{ origen(fila.origen) }}</td>
+            <td data-etiqueta="Estado del cierre" role="cell">
               <template v-if="fila.enCurso">
                 <span>En curso</span>
                 <small>Saldo actual</small>
@@ -45,8 +47,10 @@ const formatoMes = new Intl.DateTimeFormat('es-UY', {
               </template>
               <span v-else class="atenuado">Sin cierre</span>
             </td>
-            <td class="numero">{{ importe(fila.saldoPendiente) }}</td>
-            <td class="numero">
+            <td data-etiqueta="Saldo pendiente" role="cell" class="numero">
+              {{ importe(fila.saldoPendiente) }}
+            </td>
+            <td data-etiqueta="Pagos registrados" role="cell" class="numero">
               <template v-if="fila.cantidadPagos">
                 <span>{{
                   fila.importePagos === null ? 'Importe sin informar' : importe(fila.importePagos)
@@ -63,7 +67,7 @@ const formatoMes = new Intl.DateTimeFormat('es-UY', {
       </table>
     </div>
 
-    <p class="nota">
+    <p class="ayuda">
       Los filtros de PadTipo y mora se aplican al saldo. Los pagos se muestran por origen, según los
       cobros informados por cada proveedor. El mes en curso incluye los pagos del día 1 hasta hoy.
     </p>
@@ -72,37 +76,21 @@ const formatoMes = new Intl.DateTimeFormat('es-UY', {
 
 <style scoped>
 .evolucion {
-  min-width: 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-.evolucion header {
-  padding: 20px var(--pagina-margen);
-}
-.evolucion h2 {
-  font-size: var(--titulo-panel);
-  font-weight: 600;
-}
-.evolucion header p {
-  margin-top: 4px;
-  font-size: var(--texto-base);
+header p,
+.atenuado {
   color: var(--color-text-secondary);
 }
-.tabla-datos td,
-.tabla-datos th {
-  white-space: nowrap;
+header p {
+  font-size: var(--texto-sm);
 }
 .mes {
   font-weight: 600;
 }
 .mes::first-letter {
   text-transform: uppercase;
-}
-.atenuado,
-.nota {
-  color: var(--color-text-secondary);
-}
-.nota {
-  padding: 12px var(--pagina-margen);
-  font-size: var(--texto-xs);
 }
 </style>

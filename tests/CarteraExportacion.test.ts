@@ -20,8 +20,7 @@ vi.mock('../src/modules/cartera/composables/useCartera', async (importOriginal) 
 }))
 function montar() {
   return mount(CarteraView, { global: { stubs: {
-    MorosidadFilters: { name: 'MorosidadFilters', props: ['exportando', 'puedeExportar'], emits: ['export'],
-      template: `<button v-if="puedeExportar" :disabled="exportando" @click="$emit('export')">Exportar</button>` },
+    MorosidadFilters: true,
     CarteraTable: true, CarteraAgrupadaTable: true,
   } } })
 }

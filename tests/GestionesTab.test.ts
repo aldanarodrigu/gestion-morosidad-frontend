@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import { useAuthStore } from '../src/modules/autenticacion/stores/auth.store'
+import { useBorradoresGestionStore } from '../src/modules/contribuyentes/stores/borradoresGestion.store'
 import GestionesTab from '../src/modules/contribuyentes/components/GestionesTab.vue'
 import * as api from '../src/modules/contribuyentes/services/gestionService'
 import type { DeudaApi } from '../src/modules/cartera/types/cartera'
@@ -82,6 +84,14 @@ describe('historial y registro de gestiones', () => {
 
     await hasta!.setValue('2026-10-14')
     expect(w.text()).toContain('No hay gestiones entre esas fechas.')
+
+    // En móvil los filtros se abren con un botón, que avisa si hay fechas aplicadas
+    const abrir = w.get('.abrir-filtros')
+    expect(abrir.text()).toContain('fechas aplicadas')
+    expect(abrir.attributes('aria-expanded')).toBe('false')
+    await abrir.trigger('click')
+    expect(abrir.attributes('aria-expanded')).toBe('true')
+    expect(w.get('#filtros-historial').classes()).toContain('abierto')
 
     await w.get('.filtro-fecha .enlace').trigger('click')
     await w.get('.filtro-fecha select').setValue('true')
@@ -309,6 +319,156 @@ describe('registrar: lugar, foco y acción elegida', () => {
     expect(document.activeElement).toBe(otro)
     otro.remove()
     w.unmount()
+  })
+})
+
+describe('borrador en memoria', () => {
+  // El aviso al salir es del navegador: se apaga cerrando la sesión de cada prueba
+  let piniaUsada: ReturnType<typeof createPinia> | undefined
+  afterEach(() => {
+    if (piniaUsada) useAuthStore(piniaUsada).logout()
+  })
+  function con(pinia: ReturnType<typeof createPinia>, deudaInicialId = 10) {
+    piniaUsada = pinia
+    return mount(GestionesTab, { props: { deudas, deudaInicialId }, global: { plugins: [pinia] } })
+  }
+  const texto = (w: ReturnType<typeof con>) =>
+    w.get<HTMLTextAreaElement>('#gestion-observacion').element.value
+  const seIntentaSalir = () => {
+    const evento = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(evento)
+    return evento.defaultPrevented
+  }
+  async function escribir(w: ReturnType<typeof con>, nota: string) {
+    await w.get('.registrar').trigger('click')
+    await w.get('#gestion-accion').setValue('2')
+    await w.get('#gestion-resultado').setValue('RESPONDIO')
+    await w.get('#gestion-observacion').setValue(nota)
+  }
+
+  it('guarda uno por deuda, sin mezclarlos ni escribirlos en el navegador', async () => {
+    const w = con(createPinia())
+    await flushPromises()
+    await escribir(w, 'Nota de la 10')
+    await w.setProps({ deudaInicialId: 20 })
+    await flushPromises()
+    expect(w.find('form').exists()).toBe(false)
+    await escribir(w, 'Nota de la 20')
+    await w.setProps({ deudaInicialId: 10 })
+    await flushPromises()
+    expect(texto(w)).toBe('Nota de la 10')
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Nota de la')
+    w.unmount()
+  })
+  it('avisa antes de recargar solo si hay algo escrito y se borra al cancelar', async () => {
+    const w = con(createPinia())
+    await flushPromises()
+    await w.get('.registrar').trigger('click')
+    expect(seIntentaSalir()).toBe(false)
+    await w.get('#gestion-observacion').setValue('Algo')
+    expect(seIntentaSalir()).toBe(true)
+    await w.get('form button[type="button"]').trigger('click')
+    expect(seIntentaSalir()).toBe(false)
+    expect(w.find('form').exists()).toBe(false)
+    w.unmount()
+  })
+  it('un formulario vacío no queda como borrador', async () => {
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await w.get('.registrar').trigger('click')
+    w.unmount()
+    const otra = con(pinia)
+    await flushPromises()
+    expect(otra.find('form').exists()).toBe(false)
+    otra.unmount()
+  })
+  it('al volver mientras se guarda no se puede enviar de nuevo y se ve la confirmación', async () => {
+    let terminar!: (g: GestionResponse) => void
+    vi.mocked(api.guardarGestion).mockReturnValue(new Promise((r) => (terminar = r)))
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await escribir(w, 'En camino')
+    await w.get('form').trigger('submit')
+    w.unmount()
+    const otra = con(pinia)
+    await flushPromises()
+    expect(otra.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await otra.get('form').trigger('submit')
+    expect(api.guardarGestion).toHaveBeenCalledTimes(1)
+    terminar({ ...gestion(10, 'En camino'), id: 99 })
+    await flushPromises()
+    expect(otra.get('.confirmacion').text()).toContain('registrada correctamente')
+    expect(otra.findAll('.gestion')).toHaveLength(2)
+    expect(otra.find('form').exists()).toBe(false)
+    otra.unmount()
+  })
+  it('si terminó de guardar en otra pestaña, confirma al volver sin repetir la gestión', async () => {
+    vi.mocked(api.guardarGestion).mockResolvedValue({ ...gestion(10), id: 99 })
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await escribir(w, 'Listo')
+    void w.get('form').trigger('submit')
+    w.unmount()
+    await flushPromises()
+    vi.mocked(api.obtenerGestiones).mockResolvedValue([{ ...gestion(10), id: 99 }])
+    const otra = con(pinia)
+    await flushPromises()
+    expect(otra.get('.confirmacion').exists()).toBe(true)
+    expect(otra.findAll('.gestion')).toHaveLength(1)
+    otra.unmount()
+  })
+  it('si falla fuera de la pestaña, al volver están el texto y el error', async () => {
+    let fallar!: (e: Error) => void
+    vi.mocked(api.guardarGestion).mockReturnValue(new Promise((_, no) => (fallar = no)))
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await escribir(w, 'No perder')
+    await w.get('form').trigger('submit')
+    w.unmount()
+    fallar(new Error('Sin conexión'))
+    await flushPromises()
+    const otra = con(pinia)
+    await flushPromises()
+    expect(texto(otra)).toBe('No perder')
+    expect(otra.get('form .error').text()).toContain('No se pudo guardar')
+    expect(otra.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    otra.unmount()
+  })
+  it('al cerrar sesión se borra y una respuesta tardía no llega al usuario siguiente', async () => {
+    let terminar!: (g: GestionResponse) => void
+    vi.mocked(api.guardarGestion).mockReturnValue(new Promise((r) => (terminar = r)))
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await escribir(w, 'Del primer usuario')
+    await w.get('form').trigger('submit')
+    const auth = useAuthStore(pinia)
+    const borradores = useBorradoresGestionStore(pinia)
+    auth.logout()
+    expect(borradores.borradores).toEqual({})
+    expect(seIntentaSalir()).toBe(false)
+    auth.user = { id: 2, username: 'otro', roles: ['NOTIFICADOR'] }
+    terminar({ ...gestion(10), id: 99 })
+    await flushPromises()
+    expect(borradores.registradas).toEqual({})
+    w.unmount()
+  })
+  it('si la acción ya no está disponible pide otra y conserva el texto', async () => {
+    const pinia = createPinia()
+    const w = con(pinia)
+    await flushPromises()
+    await escribir(w, 'Conservar')
+    w.unmount()
+    vi.mocked(api.obtenerAccionesDisponibles).mockResolvedValue([{ id: 5, nombre: 'Otra', activo: true }])
+    const otra = con(pinia)
+    await flushPromises()
+    expect(otra.get('#gestion-error').text()).toContain('ya no está disponible')
+    expect(texto(otra)).toBe('Conservar')
+    otra.unmount()
   })
 })
 

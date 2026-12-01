@@ -59,7 +59,7 @@ const grupos = computed(() =>
         <section class="grupo" aria-hidden="true">
           <h4><SkeletonBloque ancho="9em" /></h4>
           <div class="tabla">
-            <table>
+            <table class="tabla-datos">
               <thead>
                 <tr>
                   <th scope="col">Padrón / CM</th>
@@ -83,35 +83,45 @@ const grupos = computed(() =>
       </template>
       <section v-for="grupo in grupos" :key="grupo.nombre" class="grupo">
         <h4>{{ grupo.nombre }} ({{ grupo.filas.length }})</h4>
-        <div class="tabla">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Padrón / CM</th>
-                <th scope="col">Persona</th>
-                <th scope="col">Relación</th>
-                <th scope="col">Situación</th>
-                <th scope="col">Contactos disponibles</th>
+        <div class="tabla" role="group" :aria-label="grupo.nombre" tabindex="0">
+          <table class="tabla-datos tabla-apilable" role="table" :aria-label="grupo.nombre">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Padrón / CM</th>
+                <th scope="col" role="columnheader">Persona</th>
+                <th scope="col" role="columnheader">Relación</th>
+                <th scope="col" role="columnheader">Situación</th>
+                <th scope="col" role="columnheader">Contactos disponibles</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="(r, i) in grupo.filas" :key="i">
-                <td>
-                  {{ r.NRO_PADRON || '—'
-                  }}<small>CM {{ r.CM_PADRON }} · {{ r.TIPO_PADRON || 'Sin tipo' }}</small>
+            <tbody role="rowgroup">
+              <tr role="row" v-for="(r, i) in grupo.filas" :key="i">
+                <td role="cell" data-etiqueta="Padrón / CM">
+                  <div>
+                    {{ r.NRO_PADRON || '—'
+                    }}<small>CM {{ r.CM_PADRON }} · {{ r.TIPO_PADRON || 'Sin tipo' }}</small>
+                  </div>
                 </td>
-                <td>
-                  {{ r.NOMBRE || 'Sin nombre informado'
-                  }}<small>Documento: {{ r.DOCUMENTO || 'Sin informar' }}</small
-                  ><small v-if="r.COD_CONTRIBUYENTE != null"
-                    >Código: {{ r.COD_CONTRIBUYENTE }}</small
-                  >
+                <td role="cell" data-etiqueta="Persona">
+                  <div>
+                    {{ r.NOMBRE || 'Sin nombre informado'
+                    }}<small>Documento: {{ r.DOCUMENTO || 'Sin informar' }}</small
+                    ><small v-if="r.COD_CONTRIBUYENTE != null"
+                      >Código: {{ r.COD_CONTRIBUYENTE }}</small
+                    >
+                  </div>
                 </td>
-                <td>{{ r.DESCRIPCION_RELACION || 'Sin informar' }}</td>
-                <td>{{ r.SITUACION_REGISTRO || 'Sin informar' }}</td>
-                <td>
-                  <span>{{ r.TELEFONO || 'Teléfono sin informar' }}</span
-                  ><small>{{ r.EMAIL || 'Correo sin informar' }}</small>
+                <td role="cell" data-etiqueta="Relación">
+                  <div>{{ r.DESCRIPCION_RELACION || 'Sin informar' }}</div>
+                </td>
+                <td role="cell" data-etiqueta="Situación">
+                  <div>{{ r.SITUACION_REGISTRO || 'Sin informar' }}</div>
+                </td>
+                <td role="cell" data-etiqueta="Contactos">
+                  <div>
+                    <span>{{ r.TELEFONO || 'Teléfono sin informar' }}</span
+                    ><small>{{ r.EMAIL || 'Correo sin informar' }}</small>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -119,79 +129,27 @@ const grupos = computed(() =>
         </div>
       </section>
     </EstadoConsulta>
-    <p class="nota">
+    <p class="ayuda">
       Los contactos son los disponibles actualmente en la fuente. Las relaciones registradas no
       acreditan por sí solas titularidad ni obligación de pago.
     </p>
   </section>
 </template>
+
 <style scoped>
 .historial-panel {
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  white-space: normal;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-h3 {
-  font-size: 14px;
-}
-header p,
-.nota,
-small {
-  font-size: var(--texto-xs);
+header p {
   color: var(--color-text-secondary);
-  margin-top: 6px;
-}
-.grupo {
-  margin-top: 18px;
-}
-h4 {
   font-size: var(--texto-sm);
-  margin-bottom: 10px;
 }
 .tabla {
   overflow-x: auto;
 }
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--texto-sm);
-  --esqueleto-celda-padding: 12px;
-}
-th,
-td {
-  padding: 12px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--color-border);
-}
-th {
-  background: var(--color-background);
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-small {
-  display: block;
-}
-.mensaje,
-.error {
-  padding: 16px 0;
-  font-size: var(--texto-sm);
-}
-button {
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-primary);
-  font: inherit;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.nota {
-  margin-top: 16px;
+h4 {
+  margin-bottom: var(--espacio-8);
 }
 </style>

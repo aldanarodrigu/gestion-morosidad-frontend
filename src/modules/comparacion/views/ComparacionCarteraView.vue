@@ -21,6 +21,7 @@ import { useBorradoresStore } from '@/modules/seguimiento/stores/borradores.stor
 import { textoCambio, textoEstado } from '../utils/cambios'
 import ResumenCambiosGrafico from '../components/ResumenCambiosGrafico.vue'
 import ComparacionSaldosGrafico from '../components/ComparacionSaldosGrafico.vue'
+import FiltrosPlegables from '@/shared/components/FiltrosPlegables.vue'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import {
   fecha as soloFecha,
@@ -220,7 +221,12 @@ function limpiar() {
 </script>
 
 <template>
-  <PaginaLayout>
+  <PaginaLayout titulo="Seguimiento de cuentas">
+    <template v-if="!borradores.captura" #acciones>
+      <button class="nueva boton" type="button" :disabled="guardando" @click="nuevaCaptura">
+        Crear captura
+      </button>
+    </template>
     <template #barra>
       <section v-if="esqueletoLista" class="controles" aria-hidden="true">
         <SkeletonDetalle
@@ -270,7 +276,7 @@ function limpiar() {
               v-model="cm"
               type="search"
               placeholder="Filtrar CM guardados" /></label
-          ><button type="button" @click="limpiar">Limpiar filtros</button>
+          ><button type="button" class="boton" @click="limpiar">Limpiar filtros</button>
         </div>
         <p class="ayuda">
           Sin filtro de CM se comparan todas las cuentas incluidas en ambas capturas.
@@ -282,21 +288,12 @@ function limpiar() {
           una sincronización: su fecha de creación puede ser distinta de la fecha de actualización
           de los datos.
         </p>
-        <button
-          v-if="!borradores.captura"
-          class="nueva boton"
-          type="button"
-          :disabled="guardando"
-          @click="nuevaCaptura"
-        >
-          Nueva captura
-        </button>
       </div>
     </template>
     <form
       v-enfocar
       v-if="borradores.captura"
-      class="panel crear-captura"
+      class="formulario crear-captura"
       aria-label="Crear captura"
       @submit.prevent="guardar"
     >
@@ -316,10 +313,11 @@ function limpiar() {
           :origen-inicial="origen || 'INTENDENCIA'"
           :texto-inicial="cm"
         />
-        <div class="botones-captura">
-          <button type="button" @click="cancelarCaptura">Cancelar</button
+        <div class="botones">
+          <button type="button" class="boton" @click="cancelarCaptura">Cancelar</button
           ><button
             type="submit"
+            class="boton boton-primario"
             :disabled="
               validandoCuenta ||
               !borradores.captura.cuentas.length ||
@@ -338,6 +336,7 @@ function limpiar() {
       texto-confirmar="Descartar"
       texto-cancelar="Seguir editando"
       clase-confirmar="confirmar-descarte"
+      peligro
       @confirmar="descartarCaptura"
       @cancelar="confirmandoDescarte = false"
     >
@@ -349,11 +348,11 @@ function limpiar() {
       :texto="cargando ? 'Cargando capturas' : 'Consultando capturas'"
     />
     <template v-if="cargando" />
-    <div v-else-if="error" role="alert" class="mensaje-error">
+    <div v-else-if="error" role="alert" class="alerta">
       <p>{{ error }}</p>
       <button type="button" class="boton" @click="cargarLista">Reintentar</button>
     </div>
-    <p v-else-if="!capturas.length" class="panel alcance-capturas">
+    <p v-else-if="!capturas.length" class="alcance-capturas">
       Todavía no hay capturas guardadas. Creá la primera seleccionando los CM que querés seguir.
     </p>
     <template v-else>
@@ -361,7 +360,7 @@ function limpiar() {
         Creá otra captura más adelante para comparar cómo cambió la deuda.
       </p>
       <div v-if="esqueletoComparacion" aria-hidden="true">
-        <section class="panel alcance-capturas">
+        <section class="alcance-capturas">
           <SkeletonBloque ancho="70%" /><SkeletonBloque ancho="60%" /><SkeletonBloque
             ancho="14em"
           />
@@ -374,39 +373,38 @@ function limpiar() {
               'Variación de saldo',
             ]"
             :key="t"
-            class="panel indicador esqueleto-indicador"
+            class="esqueleto-indicador"
             :titulo="t"
             :nota="false"
           />
         </div>
-        <section class="panel detalle">
+        <section class="detalle">
           <header>
             <div>
               <h2>Detalle de cambios por CM</h2>
               <p>Comparación de saldos entre las capturas seleccionadas</p>
             </div>
           </header>
-          <div class="tabla-contenedor tabla-contenedor-datos">
-            <table class="tabla-datos tabla-a-ras">
-              <thead>
-                <tr>
-                  <th scope="col">Cuenta / padrón</th>
-                  <th scope="col">Contribuyente</th>
-                  <th scope="col" class="numero">Anterior</th>
-                  <th scope="col" class="numero">Posterior</th>
-                  <th scope="col" class="numero">Variación</th>
-                  <th scope="col">Cambio observado</th>
-                  <th scope="col">Último movimiento informado</th>
+          <div class="tabla-contenedor-datos">
+            <table role="table" class="tabla-datos tabla-apilable">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Cuenta / padrón</th>
+                  <th role="columnheader" scope="col">Contribuyente</th>
+                  <th role="columnheader" scope="col" class="numero">Anterior</th>
+                  <th role="columnheader" scope="col" class="numero">Posterior</th>
+                  <th role="columnheader" scope="col" class="numero">Variación</th>
+                  <th role="columnheader" scope="col">Cambio observado</th>
+                  <th role="columnheader" scope="col">Último movimiento informado</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 <SkeletonFilas
                   :columnas="7"
                   :filas="6"
                   :con-detalle="[0, 1]"
                   :derecha="[2, 3, 4]"
                   :anchos="['5em', '11em', '6em', '6em', '6em', '8em', '8em']"
-                  relleno-extremos="var(--pagina-margen)"
                 />
               </tbody>
             </table>
@@ -414,7 +412,7 @@ function limpiar() {
         </section>
       </div>
       <template v-else-if="cargandoComparacion" />
-      <div v-else-if="errorComparacion" role="alert" class="mensaje-error">
+      <div v-else-if="errorComparacion" role="alert" class="alerta">
         <p>{{ errorComparacion }}</p>
         <button type="button" class="boton" @click="cargarComparacion">Reintentar</button>
       </div>
@@ -422,7 +420,7 @@ function limpiar() {
         La captura posterior debe ser más reciente que la anterior.
       </p>
       <template v-else-if="valida">
-        <section class="panel alcance-capturas">
+        <section class="alcance-capturas">
           <p>
             <strong>CM incluidos en la captura anterior:</strong>
             {{ capturaAnterior!.cuentas.map((c) => `${c.origen} · ${c.cm}`).join(' / ') }}
@@ -438,20 +436,24 @@ function limpiar() {
           </p>
         </section>
         <div v-if="comunes.length" class="indicadores">
-          <article class="panel indicador">
-            <span>Saldo en captura anterior</span><strong>{{ dinero(totalAntes) }}</strong>
-          </article>
-          <article class="panel indicador">
-            <span>Saldo en captura posterior</span><strong>{{ dinero(totalDespues) }}</strong>
-          </article>
-          <article class="panel indicador">
-            <span>Variación de saldo</span
-            ><strong :class="{ baja: diferencia < 0, sube: diferencia > 0 }">{{
-              variacion(diferencia)
-            }}</strong>
-          </article>
+          <div>
+            <p class="indicador-nombre">Saldo en captura anterior</p>
+            <strong class="indicador-valor">{{ dinero(totalAntes) }}</strong>
+          </div>
+          <div>
+            <p class="indicador-nombre">Saldo en captura posterior</p>
+            <strong class="indicador-valor">{{ dinero(totalDespues) }}</strong>
+          </div>
+          <div>
+            <p class="indicador-nombre">Variación de saldo</p>
+            <strong
+              class="indicador-valor"
+              :class="{ baja: diferencia < 0, sube: diferencia > 0 }"
+              >{{ variacion(diferencia) }}</strong
+            >
+          </div>
         </div>
-        <div v-if="comunes.length" class="movimientos panel">
+        <div v-if="comunes.length" class="indicadores movimientos">
           <div>
             <span>CM con deuda pendiente nueva</span><strong>{{ nuevas }}</strong>
           </div>
@@ -470,7 +472,7 @@ function limpiar() {
           :anterior="`${capturaAnterior!.nombre} (${fecha(capturaAnterior!.fecha)})`"
           :posterior="`${capturaPosterior!.nombre} (${fecha(capturaPosterior!.fecha)})`"
         />
-        <section class="panel detalle" aria-labelledby="titulo-detalle-cambios">
+        <section class="detalle" aria-labelledby="titulo-detalle-cambios">
           <header>
             <div>
               <h2 id="titulo-detalle-cambios">Detalle de cambios por CM</h2>
@@ -480,47 +482,58 @@ function limpiar() {
               ><input v-model="soloCambios" type="checkbox" />Solo mostrar cambios</label
             >
           </header>
-          <div class="tabla-contenedor tabla-contenedor-datos">
-            <table class="tabla-datos tabla-a-ras">
-              <thead>
-                <tr>
-                  <th scope="col">Cuenta / padrón</th>
-                  <th scope="col">Contribuyente</th>
-                  <th scope="col" class="numero">Anterior</th>
-                  <th scope="col" class="numero">Posterior</th>
-                  <th scope="col" class="numero">Variación</th>
-                  <th scope="col">Cambio observado</th>
-                  <th scope="col">Último movimiento informado</th>
+          <div
+            class="tabla-contenedor-datos"
+            role="group"
+            aria-label="Cambios por cuenta"
+            tabindex="0"
+          >
+            <table role="table" class="tabla-datos tabla-apilable">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Cuenta / padrón</th>
+                  <th role="columnheader" scope="col">Contribuyente</th>
+                  <th role="columnheader" scope="col" class="numero">Anterior</th>
+                  <th role="columnheader" scope="col" class="numero">Posterior</th>
+                  <th role="columnheader" scope="col" class="numero">Variación</th>
+                  <th role="columnheader" scope="col">Cambio observado</th>
+                  <th role="columnheader" scope="col">Último movimiento informado</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr v-for="c in visibles" :key="claveCuenta(c.antes)">
-                  <td class="cuenta-detalle">
+              <tbody role="rowgroup">
+                <tr role="row" v-for="c in visibles" :key="claveCuenta(c.antes)">
+                  <td data-etiqueta="Cuenta / padrón" role="cell" class="cuenta-detalle">
                     <strong>CM {{ c.despues.cm }}</strong
                     ><small
                       >{{ nombreOrigen(c.despues.origen) }} · Padrón
                       {{ c.despues.numeroPadron || '—' }}</small
                     >
                   </td>
-                  <td class="persona-detalle">
+                  <td data-etiqueta="Contribuyente" role="cell" class="persona-detalle">
                     {{ c.despues.nombre || 'Sin nombre'
                     }}<small>{{
                       c.despues.documento ? `Documento: ${c.despues.documento}` : 'Sin documento'
                     }}</small>
                   </td>
                   <td
+                    data-etiqueta="Anterior"
+                    role="cell"
                     class="numero saldo-detalle"
                     :title="`Sincronizado: ${c.antes.fechaSincronizacion ? fecha(c.antes.fechaSincronizacion) : 'sin fecha'}`"
                   >
                     {{ dinero(Number(c.antes.importe)) }}
                   </td>
                   <td
+                    data-etiqueta="Posterior"
+                    role="cell"
                     class="numero saldo-detalle"
                     :title="`Sincronizado: ${c.despues.fechaSincronizacion ? fecha(c.despues.fechaSincronizacion) : 'sin fecha'}`"
                   >
                     {{ dinero(Number(c.despues.importe)) }}
                   </td>
                   <td
+                    data-etiqueta="Variación"
+                    role="cell"
                     class="numero variacion-detalle"
                     :class="{
                       baja: c.diferencia < 0,
@@ -530,7 +543,7 @@ function limpiar() {
                   >
                     {{ variacion(c.diferencia) }}
                   </td>
-                  <td class="cambio-detalle">
+                  <td data-etiqueta="Cambio observado" role="cell" class="cambio-detalle">
                     <span
                       :class="{
                         baja: c.diferencia < 0,
@@ -549,7 +562,7 @@ function limpiar() {
                       {{ c.despues.segmento || 'Sin segmento' }}</small
                     >
                   </td>
-                  <td class="cobro-detalle">
+                  <td data-etiqueta="Último movimiento" role="cell" class="cobro-detalle">
                     <template v-if="c.despues.fechaUltimoCobro"
                       ><span>{{
                         c.despues.importeUltimoCobro != null
@@ -563,8 +576,8 @@ function limpiar() {
                     ><span v-else class="sin-cobro">Sin información</span>
                   </td>
                 </tr>
-                <tr v-if="!visibles.length">
-                  <td colspan="7" class="vacio">
+                <tr role="row" v-if="!visibles.length">
+                  <td role="cell" colspan="7" class="vacio">
                     {{
                       comunes.length
                         ? 'No hay cambios para la selección.'
@@ -580,317 +593,83 @@ function limpiar() {
     </template>
   </PaginaLayout>
 </template>
+
 <style scoped>
-/* Campos y botones (estilo común del sistema) */
 label {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  font-weight: 500;
+  gap: var(--espacio-4);
 }
-.formulario-captura input:not([type='checkbox']) {
-  width: 100%;
-  font-weight: 400;
-}
-select,
-input[type='search'] {
-  width: 100%;
-  height: var(--control-alto);
-  font-weight: 400;
-}
-button {
-  height: var(--boton-alto);
-  padding: 0 var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-primary);
-  font-size: var(--texto-base);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-button:hover:not(:disabled) {
-  border-color: var(--color-primary);
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.filtros button,
-.formulario-captura .filtros button {
-  height: var(--control-alto);
-}
-.botones-captura button[type='submit'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-h2 {
-  font-size: var(--titulo-panel);
-  font-weight: 600;
-}
-
-/* Banda superior: selección de capturas, filtros y acciones */
-.controles {
+.controles,
+.crear-captura,
+.formulario-captura {
   display: grid;
-  gap: var(--spacing-md);
-  --esqueleto-etiqueta-tamano: 12px;
-  --esqueleto-campo-alto: 40px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-.fechas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: var(--spacing-md);
-  align-items: end;
+.crear-captura {
+  max-width: 960px;
 }
-.alcance {
-  padding-bottom: 3px;
-  font-size: var(--texto-sm);
-}
-.alcance span {
-  display: block;
-  margin-top: 4px;
-  color: var(--color-text-secondary);
-}
+.fechas,
 .filtros {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  gap: var(--spacing-md);
   align-items: end;
+  gap: var(--espacio-12) var(--espacio-16);
 }
-.ayuda {
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
+.controles :is(select, input) {
+  width: 100%;
 }
-.esqueleto-fechas {
-  padding-bottom: 0;
-}
-.acciones-captura {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-}
-.aviso {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-
-/* Crear captura */
-.crear-captura {
-  display: grid;
-  gap: var(--spacing-md);
-  padding: 20px var(--pagina-margen);
-}
-.formulario-captura {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-}
-.crear-captura p,
-.alcance-capturas,
-.confirmacion {
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
-}
-.botones-captura {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-}
-
-/* Resultados */
+.aviso,
 .alcance-capturas {
-  padding: 16px var(--pagina-margen);
-}
-.alcance-capturas p + p {
-  margin-top: 6px;
-}
-.mensaje-error {
-  display: grid;
-  justify-items: start;
-  gap: var(--spacing-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--texto-base);
-}
-.indicadores {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-md);
-}
-.indicador {
-  padding: 20px var(--pagina-margen);
-}
-.indicador > span {
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
+  overflow-wrap: anywhere;
 }
-.indicador > strong {
-  display: block;
-  margin: 10px 0 6px;
-  font-size: clamp(20px, 2.2vw, 28px);
-  letter-spacing: -0.5px;
-  color: var(--color-primary);
-  font-variant-numeric: tabular-nums;
-}
-.esqueleto-indicador {
-  --esqueleto-valor-tamano: clamp(20px, 2.2vw, 28px);
-  gap: 10px;
-}
-.movimientos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 20px 0;
-}
-.movimientos > div {
-  padding: 0 var(--pagina-margen);
-}
-.movimientos > div + div {
-  border-left: 1px solid var(--color-border);
-}
-.movimientos span {
-  display: block;
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
-}
-.movimientos strong {
-  display: block;
-  margin-top: 6px;
-  font-size: 17px;
-}
+.movimientos strong,
 .movimientos small {
   display: block;
-  margin-top: 4px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
 }
-.detalle {
-  overflow: hidden;
+.movimientos small,
+.detalle header p,
+.sin-cambios,
+.sin-cobro {
+  color: var(--color-text-secondary);
+}
+.movimientos small {
+  font-size: var(--texto-sm);
+}
+.esqueleto-indicador {
+  --esqueleto-valor-tamano: var(--texto-titulo);
 }
 .detalle header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px var(--pagina-margen);
+  gap: var(--espacio-8) var(--espacio-16);
+  margin-bottom: var(--espacio-12);
 }
-.detalle header p {
-  margin-top: 4px;
-  font-size: var(--texto-base);
-  color: var(--color-text-secondary);
-}
-.detalle .checkbox {
+.checkbox {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  font-size: var(--texto-sm);
+  gap: var(--espacio-8);
 }
-.detalle .checkbox input {
-  accent-color: var(--color-primary);
-}
-.detalle tbody tr:last-child td {
-  border-bottom: 0;
-}
-.detalle tbody tr:hover {
-  background: var(--color-surface-secondary);
-}
-.detalle .cuenta-detalle {
-  white-space: nowrap;
-}
-.detalle .cuenta-detalle strong {
-  font-weight: 600;
-}
-.detalle .persona-detalle {
-  min-width: 160px;
-  max-width: 260px;
+.cuenta-detalle,
+.persona-detalle {
   overflow-wrap: anywhere;
 }
-.detalle .cambio-detalle {
-  min-width: 145px;
-  font-size: var(--texto-sm);
+.cambio-detalle,
+.cobro-detalle {
+  min-width: 140px;
 }
-.detalle .cobro-detalle {
-  white-space: nowrap;
-  font-size: var(--texto-sm);
-}
-.detalle .sin-cambios,
-.sin-cobro,
-.igual,
-.ausente {
-  color: var(--color-text-secondary);
-}
-.baja,
-.indicador > strong.baja {
-  color: var(--color-temprana);
-}
-.sube,
-.indicador > strong.sube {
-  color: var(--color-tardia);
-}
-.nueva:not(.boton) {
-  color: var(--color-primary);
-}
-.nota {
-  padding: 14px var(--pagina-margen);
-  border-left: 3px solid var(--color-accent);
-  font-size: var(--texto-sm);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
-}
-.error,
-.crear-captura .error {
-  color: var(--color-tardia);
-  font-size: var(--texto-base);
-  font-weight: 600;
-}
-.vacio {
-  padding: 28px;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-@media (max-width: 1279px) {
-  .fechas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .alcance {
-    grid-column: 1 / -1;
-  }
+.cobro-detalle > span {
+  display: block;
 }
 @media (max-width: 599px) {
-  .indicadores,
-  .movimientos {
-    grid-template-columns: 1fr;
-  }
-  .movimientos > div + div {
-    border-left: 0;
-    border-top: 1px solid var(--color-border);
-    padding-top: 16px;
-    margin-top: 16px;
-  }
+  .fechas,
   .filtros {
-    grid-template-columns: 1fr;
-  }
-  .acciones-captura {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .detalle header {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

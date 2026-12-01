@@ -85,18 +85,18 @@ const clase = (valor: number) => ({ baja: valor < 0, sube: valor > 0 })
     </p>
 
     <template v-if="comparables.length">
-      <dl class="totales">
+      <dl class="indicadores totales">
         <div>
-          <dt>Saldo inicial</dt>
-          <dd>{{ dinero(totalInicial) }}</dd>
+          <dt class="indicador-nombre">Saldo inicial</dt>
+          <dd class="indicador-valor">{{ dinero(totalInicial) }}</dd>
         </div>
         <div>
-          <dt>Saldo actual</dt>
-          <dd>{{ dinero(totalActual) }}</dd>
+          <dt class="indicador-nombre">Saldo actual</dt>
+          <dd class="indicador-valor">{{ dinero(totalActual) }}</dd>
         </div>
         <div>
-          <dt>Variación</dt>
-          <dd :class="clase(diferencia)">{{ variacion(diferencia) }}</dd>
+          <dt class="indicador-nombre">Variación</dt>
+          <dd class="indicador-valor" :class="clase(diferencia)">{{ variacion(diferencia) }}</dd>
         </div>
       </dl>
       <p class="ayuda-texto">
@@ -105,8 +105,13 @@ const clase = (valor: number) => ({ baja: valor < 0, sube: valor > 0 })
       </p>
 
       <!-- En celular cada fila se ve como tarjeta; los roles conservan la tabla para lectores -->
-      <div class="panel contenedor" role="region" aria-label="Avance por cuenta" tabindex="0">
-        <table class="tabla-datos tabla-a-ras" role="table" aria-label="Avance por cuenta">
+      <div
+        class="tabla-contenedor-datos contenedor"
+        role="group"
+        aria-label="Avance por cuenta"
+        tabindex="0"
+      >
+        <table class="tabla-datos tabla-apilable" role="table" aria-label="Avance por cuenta">
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Cuenta</th>
@@ -119,7 +124,7 @@ const clase = (valor: number) => ({ baja: valor < 0, sube: valor > 0 })
           </thead>
           <tbody role="rowgroup">
             <tr v-for="c in comparables" :key="c.clave" role="row">
-              <td role="cell" class="cuenta">
+              <td role="cell" class="cuenta" data-etiqueta="Cuenta">
                 <strong>CM {{ c.cm }} · {{ nombreOrigen(c.origen) }}</strong>
                 <small
                   >{{ c.ahora.nombre || 'Sin nombre' }} · Padrón
@@ -156,10 +161,8 @@ const clase = (valor: number) => ({ baja: valor < 0, sube: valor > 0 })
     </template>
     <p v-else class="nota">Ninguna cuenta del grupo se puede comparar por ahora.</p>
 
-    <section v-if="excluidas.length" class="panel panel-cuerpo" aria-labelledby="titulo-excluidas">
-      <h3 id="titulo-excluidas" class="panel-titulo">
-        Sin incluir en los totales ({{ excluidas.length }})
-      </h3>
+    <section v-if="excluidas.length" class="sin-incluir" aria-labelledby="titulo-excluidas">
+      <h3 id="titulo-excluidas">Sin incluir en los totales ({{ excluidas.length }})</h3>
       <ul class="excluidas">
         <li v-for="c in excluidas" :key="c.clave">
           <strong>CM {{ c.cm }} · {{ nombreOrigen(c.origen) }}</strong>
@@ -174,67 +177,20 @@ const clase = (valor: number) => ({ baja: valor < 0, sube: valor > 0 })
 <style scoped>
 .avance {
   display: grid;
-  gap: var(--spacing-md);
-  min-width: 0;
-  font-size: var(--texto-base);
-}
-.totales {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-md);
-  margin: 0;
-}
-.totales > div {
-  padding: 20px var(--pagina-margen);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-dt {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-dd {
-  margin: 8px 0 0;
-  color: var(--color-primary);
-  font-size: clamp(20px, 2.2vw, 28px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.baja {
-  color: var(--color-temprana) !important;
-}
-.sube {
-  color: var(--color-tardia) !important;
-}
-.variacion {
-  font-weight: 600;
-}
-.contenedor {
-  overflow-x: auto;
-}
-.contenedor:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-tbody tr:last-child td {
-  border-bottom: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
 }
 .cuenta {
   min-width: 200px;
   overflow-wrap: anywhere;
 }
-.nota {
-  padding: 14px var(--pagina-margen);
-  border-left: 3px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+.variacion {
+  font-weight: 600;
 }
 .excluidas {
   display: grid;
-  gap: 12px;
-  margin: 12px 0 0;
+  gap: var(--espacio-8);
+  margin: var(--espacio-8) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -242,53 +198,5 @@ tbody tr:last-child td {
   display: block;
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
-}
-@media (max-width: 599px) {
-  .totales {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-sm);
-  }
-  .totales > div {
-    padding: 12px var(--spacing-md);
-  }
-  table,
-  tbody,
-  tr {
-    display: block;
-  }
-  thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .contenedor tr {
-    padding: 12px var(--spacing-md);
-    border-bottom: 1px solid var(--color-border);
-  }
-  .contenedor tr:last-child {
-    border-bottom: 0;
-  }
-  .contenedor .tabla-datos > tbody > tr > td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--spacing-md);
-    padding: 4px 0;
-    border: 0;
-    text-align: right;
-    white-space: normal;
-  }
-  .contenedor .tabla-datos > tbody > tr > td.cuenta {
-    display: block;
-    min-width: 0;
-    text-align: left;
-  }
-  td[data-etiqueta]::before {
-    content: attr(data-etiqueta);
-    flex-shrink: 0;
-    color: var(--color-text-secondary);
-    font-weight: 400;
-  }
 }
 </style>

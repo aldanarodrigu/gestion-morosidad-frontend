@@ -41,7 +41,7 @@ function saltarAlContenido(evento: MouseEvent) {
   top: 8px;
   left: 8px;
   z-index: 100;
-  padding: 8px 14px;
+  padding: var(--espacio-8) var(--espacio-12);
   border-radius: var(--radius-sm);
   background: var(--color-primary);
   color: var(--color-surface);
@@ -74,6 +74,6 @@ function saltarAlContenido(evento: MouseEvent) {
   display: flex;
   flex-direction: column;
   overflow: auto;
-  background-color: var(--color-background);
+  background-color: var(--color-surface);
 }
 </style>

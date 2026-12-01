@@ -15,6 +15,7 @@ import MorosidadFilters from '../components/MorosidadFilters.vue'
 import CarteraTable from '../components/CarteraTable.vue'
 import CarteraAgrupadaTable from '../components/CarteraAgrupadaTable.vue'
 import { TAMANIOS_PAGINA, filtrosApiDesde, useCartera } from '../composables/useCartera'
+import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import PaginacionTabla from '@/shared/components/PaginacionTabla.vue'
 
 const {
@@ -65,7 +66,10 @@ async function exportarArchivo(formato: FormatoExportacion) {
     descargarArchivo(archivo, `cartera-morosidad.${formato}`)
     panelExportacion.value = false
   } catch (e) {
-    errorExportacion.value = mensajeDeError(e, 'No se pudo exportar la cartera. Intentá nuevamente.')
+    errorExportacion.value = mensajeDeError(
+      e,
+      'No se pudo exportar la cartera. Intentá nuevamente.',
+    )
   } finally {
     exportando.value = false
   }
@@ -73,62 +77,61 @@ async function exportarArchivo(formato: FormatoExportacion) {
 </script>
 
 <template>
-  <section class="cartera-view">
-    <MorosidadFilters
-      :puede-exportar="auth.puedeExportar"
-      v-model="filtros"
-      :exportando="exportando"
-      @export="abrirExportacion"
-    />
-    <ExportacionCarteraPanel
-      v-if="auth.puedeExportar && panelExportacion"
-      :exportando="exportando"
-      :filtros="filtros"
-      @cancelar="panelExportacion = false"
-      @confirmar="exportarArchivo"
-    />
-    <p v-if="exportando" class="mensaje" role="status">
-      Preparando archivo con todas las filas filtradas...
-    </p>
-    <p v-if="errorExportacion" class="mensaje error" role="alert">{{ errorExportacion }}</p>
+  <PaginaLayout titulo="Cartera" a-ras>
+    <template v-if="auth.puedeExportar" #acciones>
+      <button type="button" class="boton" :disabled="exportando" @click="abrirExportacion">
+        {{ exportando ? 'Exportando...' : 'Exportar' }}
+      </button>
+    </template>
+    <template #barra>
+      <ExportacionCarteraPanel
+        v-if="auth.puedeExportar && panelExportacion"
+        :exportando="exportando"
+        :filtros="filtros"
+        @cancelar="panelExportacion = false"
+        @confirmar="exportarArchivo"
+      />
+      <p v-if="exportando" class="ayuda" role="status">
+        Preparando archivo con todas las filas filtradas...
+      </p>
+      <p v-if="errorExportacion" class="alerta" role="alert">{{ errorExportacion }}</p>
+      <MorosidadFilters v-model="filtros" />
+    </template>
+    <template v-if="!error || cargando" #totales>
+      <p class="resumen">
+        <SkeletonBloque v-if="primeraCarga" ancho="7em" />
+        <template v-else>
+          {{ formatoNumero(totalElementos) }}
+          {{ filtros.agruparPor ? 'contribuyentes' : 'deudas' }}
+        </template>
+      </p>
+      <FechaSincronizacion
+        v-if="fechasVisibles.length"
+        class="dato-total"
+        :fechas="fechasVisibles"
+        etiqueta="Datos de esta página sincronizados"
+      />
+      <p v-if="filtros.agruparPor" class="dato-total">
+        Agrupado por documento. Los totales corresponden a las deudas que cumplen los filtros.
+      </p>
+    </template>
 
     <AvisoCarga :activo="cargando" texto="Cargando cartera" />
 
-    <div v-if="error && !cargando" class="mensaje error">
+    <div v-if="error && !cargando" class="mensaje-pagina error" role="alert">
       <p>{{ error }}</p>
-      <button type="button" class="secundario" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
 
     <template v-else>
-      <!-- Totales: cantidad, sincronización y aclaración de la vista en una sola línea -->
-      <div class="totales">
-        <p class="resumen">
-          <SkeletonBloque v-if="primeraCarga" ancho="7em" />
-          <template v-else>
-            {{ formatoNumero(totalElementos) }}
-            {{ filtros.agruparPor ? 'contribuyentes' : 'deudas' }}
-          </template>
-        </p>
-        <FechaSincronizacion
-          v-if="fechasVisibles.length"
-          class="dato-total"
-          :fechas="fechasVisibles"
-          etiqueta="Datos de esta página sincronizados"
-        />
-        <p v-if="filtros.agruparPor" class="dato-total">
-          Agrupado por documento. Los totales corresponden a las deudas que cumplen los filtros.
-        </p>
-      </div>
       <CarteraAgrupadaTable
         v-if="filtros.agruparPor"
-        class="tabla"
         :grupos="grupos"
         :cargando="cargando"
         :filas-esqueleto="tamanioPagina"
       />
       <CarteraTable
         v-else
-        class="tabla"
         :cartera="cartera"
         :cargando="cargando"
         :filas-esqueleto="tamanioPagina"
@@ -147,48 +150,13 @@ async function exportarArchivo(formato: FormatoExportacion) {
         @cambiar-tamanio="cambiarTamanio"
       />
     </template>
-  </section>
+  </PaginaLayout>
 </template>
 
 <style scoped>
-/* Como el resto de las pantallas: baja toda la página, sin desplazamiento interno en la tabla */
-.cartera-view {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.mensaje {
-  padding: 12px var(--spacing-lg);
-  color: var(--color-text-secondary);
-  font-size: var(--texto-base);
-}
-
-.totales {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
-  padding: 12px var(--spacing-lg);
-  border-top: 1px solid var(--color-border);
-}
-
 .resumen {
   color: var(--color-text);
   font-size: var(--texto-base);
   font-weight: 600;
-}
-
-.dato-total {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-
-.error {
-  color: var(--color-text);
-}
-
-.error p {
-  margin-bottom: var(--spacing-sm);
 }
 </style>

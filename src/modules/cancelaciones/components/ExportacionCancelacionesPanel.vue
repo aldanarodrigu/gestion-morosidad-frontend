@@ -54,7 +54,7 @@ function confirmar() {
 <template>
   <form
     v-enfocar
-    class="exportacion-panel"
+    class="exportacion-panel formulario"
     aria-labelledby="titulo-exportacion"
     @submit.prevent="confirmar"
   >
@@ -62,15 +62,15 @@ function confirmar() {
     <p>Elegí uno o varios filtros opcionales. Sin filtros se exportan todas las cancelaciones.</p>
     <p>Estos filtros son independientes de los del listado. Se incluyen todas las páginas.</p>
 
-    <fieldset :disabled="exportando" class="campos-exportacion">
-      <label>
+    <fieldset :disabled="exportando" class="campos">
+      <label class="campo-form">
         Formato
         <select v-model="formato" aria-label="Formato de exportación">
           <option value="xlsx">Excel (.xlsx)</option>
           <option value="csv">CSV (.csv)</option>
         </select>
       </label>
-      <label>
+      <label class="campo-form">
         Origen
         <select v-model="filtros.origen" aria-label="Origen a exportar">
           <option value="">Todos los orígenes</option>
@@ -78,7 +78,7 @@ function confirmar() {
           <option value="SUCIVE">SUCIVE</option>
         </select>
       </label>
-      <label>
+      <label class="campo-form">
         Motivo
         <select
           v-model="filtros.motivo"
@@ -91,11 +91,11 @@ function confirmar() {
           <option v-for="motivo in motivos" :key="motivo" :value="motivo">{{ motivo }}</option>
         </select>
       </label>
-      <label>
+      <label class="campo-form">
         Desde
         <input v-model="filtros.desde" aria-label="Fecha desde a exportar" type="date" />
       </label>
-      <label>
+      <label class="campo-form">
         Hasta
         <input v-model="filtros.hasta" aria-label="Fecha hasta a exportar" type="date" />
       </label>
@@ -103,96 +103,21 @@ function confirmar() {
 
     <p v-if="errorMotivos" class="error" role="alert">
       {{ errorCargaMotivos }}
-      <button type="button" :disabled="exportando" @click="cargarMotivos">Reintentar</button>
+      <button type="button" class="boton" :disabled="exportando" @click="cargarMotivos">
+        Reintentar
+      </button>
     </p>
     <p v-if="errorFechas" class="error" role="alert">{{ errorFechas }}</p>
-    <div class="botones-exportacion">
-      <button type="button" :disabled="exportando" @click="limpiar">Limpiar filtros</button>
-      <div>
-        <button type="button" :disabled="exportando" @click="emit('cancelar')">Cancelar</button>
-        <button type="submit" class="boton-descargar" :disabled="exportando">
-          {{
-            exportando ? 'Exportando...' : formato === 'csv' ? 'Descargar CSV' : 'Descargar Excel'
-          }}
-        </button>
-      </div>
+    <div class="botones">
+      <button type="button" class="boton" :disabled="exportando" @click="limpiar">
+        Limpiar filtros
+      </button>
+      <button type="button" class="boton" :disabled="exportando" @click="emit('cancelar')">
+        Cancelar
+      </button>
+      <button type="submit" class="boton boton-primario" :disabled="exportando">
+        {{ exportando ? 'Exportando...' : formato === 'csv' ? 'Descargar CSV' : 'Descargar Excel' }}
+      </button>
     </div>
   </form>
 </template>
-
-<style scoped>
-.exportacion-panel {
-  padding: var(--spacing-lg);
-  background: var(--color-surface);
-}
-h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-p {
-  margin: 6px 0;
-  font-size: var(--texto-base);
-  color: var(--color-text-secondary);
-}
-.campos-exportacion {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-md);
-  padding: 0;
-  margin: var(--spacing-md) 0;
-  border: 0;
-}
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: var(--texto-base);
-}
-button {
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 9px 12px;
-}
-input,
-select {
-  width: 100%;
-}
-.botones-exportacion,
-.botones-exportacion > div {
-  display: flex;
-  gap: 10px;
-}
-.botones-exportacion {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-top: var(--spacing-md);
-  font-size: var(--texto-base);
-}
-.boton-descargar {
-  color: var(--color-surface);
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-button {
-  cursor: pointer;
-}
-button:disabled,
-fieldset:disabled {
-  opacity: 0.6;
-}
-button:disabled {
-  cursor: not-allowed;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 599px) {
-  .campos-exportacion {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

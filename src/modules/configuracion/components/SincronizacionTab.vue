@@ -177,7 +177,7 @@ onScopeDispose(() => clearTimeout(timer))
       <AvisoCarga :activo="cargando" texto="Cargando configuración" />
       <template v-if="esqueleto">
         <div class="bloque" aria-hidden="true">
-          <h3>Período de gestión</h3>
+          <h2>Período de gestión</h2>
           <SkeletonDetalle
             class="campo-esqueleto"
             :etiquetas="['Año mínimo (opcional)']"
@@ -186,7 +186,7 @@ onScopeDispose(() => clearTimeout(timer))
           <SkeletonBloque ancho="80%" />
         </div>
         <div class="bloque" aria-hidden="true">
-          <h3>Sincronización manual</h3>
+          <h2>Sincronización manual</h2>
           <SkeletonBloque ancho="60%" />
           <SkeletonDetalle class="campo-esqueleto" :etiquetas="['Origen']" tipo="campo" />
         </div>
@@ -194,9 +194,9 @@ onScopeDispose(() => clearTimeout(timer))
       <template v-else-if="cargando" />
       <template v-else-if="guardado !== undefined">
         <form class="bloque" @submit.prevent="guardar">
-          <h3>Período de gestión</h3>
+          <h2>Período de gestión</h2>
           <div class="controles">
-            <label
+            <label class="campo-form"
               >Año mínimo (opcional)<input
                 v-model.number="anio"
                 type="number"
@@ -209,13 +209,13 @@ onScopeDispose(() => clearTimeout(timer))
                 :disabled="ocupada || guardando" /></label
             ><button
               type="submit"
-              class="boton boton-control"
+              class="boton"
               :disabled="ocupada || guardando || !anioValido || anioSeleccionado === guardado"
             >
               {{ guardando ? 'Guardando…' : 'Guardar período' }}
             </button>
           </div>
-          <div v-if="!anioValido" id="anio-minimo-error" role="alert" class="error">
+          <div v-if="!anioValido" id="anio-minimo-error" role="alert" class="error-campo">
             Ingresá un año entero entre {{ minAnio }} y {{ maxAnio }}, o dejá el campo vacío.
           </div>
           <p>
@@ -225,21 +225,21 @@ onScopeDispose(() => clearTimeout(timer))
           </p>
         </form>
         <div class="bloque">
-          <h3>Sincronización manual</h3>
+          <h2>Sincronización manual</h2>
           <p>
             Período guardado:
             {{ guardado == null ? 'sin año mínimo' : 'desde el 01/01/' + guardado }}. Ejecutá cada
             origen para actualizar toda la cartera.
           </p>
           <div class="controles">
-            <label
+            <label class="campo-form"
               >Origen<select v-model="origen" :disabled="ocupada || guardando">
                 <option value="INTENDENCIA">Intendencia</option>
                 <option value="SUCIVE">SUCIVE</option>
               </select></label
             ><button
               type="button"
-              class="boton boton-primario boton-control"
+              class="boton boton-primario"
               @click="iniciar"
               :disabled="ocupada || guardando || anioSeleccionado !== guardado"
             >
@@ -281,7 +281,7 @@ onScopeDispose(() => clearTimeout(timer))
             <button
               v-if="ocupada && !iniciando"
               type="button"
-              class="boton cancelar"
+              class="boton boton-peligro cancelar"
               :disabled="!puedeCancelar"
               @click="cancelar"
             >
@@ -329,8 +329,8 @@ onScopeDispose(() => clearTimeout(timer))
           </p>
         </div>
       </template>
-      <p v-if="mensaje" role="status" class="exito">{{ mensaje }}</p>
-      <div v-if="error" role="alert" class="error">
+      <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
+      <div v-if="error" role="alert" class="alerta">
         {{ error }}
         <button v-if="guardado === undefined" type="button" class="boton" @click="cargar">
           Reintentar
@@ -339,87 +339,64 @@ onScopeDispose(() => clearTimeout(timer))
     </template>
   </section>
 </template>
+
 <style scoped>
-.campo-esqueleto {
-  max-width: 240px;
-  --esqueleto-etiqueta-tamano: 12px;
-}
-.sincronizacion {
+.sincronizacion,
+.bloque {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-h2 {
-  font-size: var(--titulo-panel);
-}
-h3 {
-  font-size: var(--texto-base);
-}
-.sincronizacion p {
-  font-size: var(--texto-sm);
+.sincronizacion > p,
+.bloque > p {
+  max-width: 80ch;
   color: var(--color-text-secondary);
-  line-height: 1.6;
 }
 .bloque {
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  display: grid;
-  gap: 14px;
+  justify-items: start;
+  padding-top: var(--espacio-16);
+  border-top: 1px solid var(--color-border);
+}
+.campo-esqueleto {
+  width: 240px;
 }
 .controles {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
   align-items: end;
+  gap: var(--espacio-12) var(--espacio-16);
 }
-label {
-  display: grid;
-  gap: 6px;
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
-}
-input {
-  width: 150px;
-}
-.cancelar {
-  margin-top: 12px;
-  color: var(--color-tardia);
-  border-color: var(--color-border);
+.controles .campo-form {
+  width: 160px;
 }
 .resultado {
-  padding: 16px;
-  background: var(--color-background);
-  border-radius: var(--radius-sm);
-  font-size: var(--texto-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--espacio-12);
+  width: 100%;
+  padding: var(--espacio-12) var(--espacio-16);
+  border-left: 3px solid var(--color-info);
+  background: var(--color-info-fondo);
 }
-.resultado strong {
-  display: block;
-  margin-bottom: 6px;
+.resultado.fallo {
+  border-left-color: var(--color-error);
+  background: var(--color-error-fondo);
 }
-.error,
-.fallo,
-.fallo p {
-  color: var(--color-tardia);
-}
-.sincronizacion p.exito {
-  color: var(--color-temprana);
+.resultado > .progreso-sincronizacion {
+  justify-self: stretch;
 }
 dl {
   display: flex;
-  gap: 24px;
   flex-wrap: wrap;
-  margin: 14px 0 0;
+  gap: var(--espacio-12) var(--espacio-24);
 }
 dt {
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 dd {
-  margin: 4px 0 0;
   font-weight: 600;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  font-variant-numeric: tabular-nums;
 }
 </style>

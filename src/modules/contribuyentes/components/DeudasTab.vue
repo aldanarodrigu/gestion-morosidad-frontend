@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { fecha, importe, origen as nombreOrigen, claseSegmento } from '@/shared/utils/formato'
+import {
+  fecha,
+  importe,
+  numero,
+  origen as nombreOrigen,
+  claseSegmento,
+} from '@/shared/utils/formato'
 import { ref } from 'vue'
+import { ChevronDownIcon } from '@heroicons/vue/20/solid'
 import FacturasPadronPanel from './FacturasPadronPanel.vue'
 import HistorialPadronPanel from './HistorialPadronPanel.vue'
 import type { DeudaApi } from '@/modules/cartera/types/cartera'
@@ -35,29 +42,39 @@ const formatoFecha = fecha
   <section class="deudas">
     <p v-if="deudas.length === 0" class="vacio">No hay padrones para mostrar.</p>
 
-    <div v-else class="tabla-contenedor">
-      <table class="tabla-datos">
-        <thead>
-          <tr>
-            <th scope="col" class="col-left">Padrón</th>
-            <th scope="col" class="col-left">Origen</th>
-            <th scope="col" class="col-left">PadTipo</th>
-            <th scope="col" class="col-left">Tributos</th>
-            <th scope="col" class="col-left">Desde</th>
-            <th scope="col" class="col-right">Días vencido</th>
-            <th scope="col" class="col-left">Segmento</th>
-            <th scope="col" class="col-right">Importe</th>
-            <th scope="col">Detalle</th>
+    <div
+      v-else
+      class="tabla-contenedor-datos"
+      role="group"
+      aria-label="Padrones del contribuyente"
+      tabindex="0"
+    >
+      <table
+        class="tabla-datos tabla-apilable"
+        role="table"
+        aria-label="Padrones del contribuyente"
+      >
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" class="col-left">Padrón</th>
+            <th scope="col" role="columnheader" class="col-left">Origen</th>
+            <th scope="col" role="columnheader" class="col-left">PadTipo</th>
+            <th scope="col" role="columnheader" class="col-left">Tributos</th>
+            <th scope="col" role="columnheader" class="col-left">Desde</th>
+            <th scope="col" role="columnheader" class="col-right">Días vencido</th>
+            <th scope="col" role="columnheader" class="col-left">Segmento</th>
+            <th scope="col" role="columnheader" class="col-right">Importe</th>
+            <th scope="col" role="columnheader">Detalle</th>
           </tr>
         </thead>
 
-        <tbody>
+        <tbody role="rowgroup">
           <template v-for="deuda in deudas" :key="deuda.id">
-            <tr :class="{ seleccionada: deuda.id === deudaSeleccionadaId }">
-              <td class="col-left">
+            <tr role="row" :class="{ seleccionada: deuda.id === deudaSeleccionadaId }">
+              <td role="cell" class="col-left celda-padron">
                 <button
                   type="button"
-                  class="enlace-padron"
+                  class="enlace enlace-padron"
                   :aria-label="`Ver gestiones del padrón ${deuda.padron.numeroPadron || 'sin número'}, CM ${deuda.padron.cm}, ${nombreOrigen(deuda.padron.origen)}`"
                   :aria-current="deuda.id === deudaSeleccionadaId ? 'true' : undefined"
                   @click="emit('seleccionar', deuda.id)"
@@ -70,52 +87,64 @@ const formatoFecha = fecha
                 >
               </td>
 
-              <td class="col-left">{{ nombreOrigen(deuda.padron.origen) }}</td>
-              <td class="col-left">{{ deuda.padron.tipoPadron || '—' }}</td>
-
-              <td class="col-left">
-                <span v-for="tributo in deuda.tributos" :key="tributo.id" class="tributo">
-                  {{ tributo.descripcion || tributo.codigo }}
-                </span>
+              <td role="cell" data-etiqueta="Origen" class="col-left">
+                {{ nombreOrigen(deuda.padron.origen) }}
+              </td>
+              <td role="cell" data-etiqueta="PadTipo" class="col-left">
+                {{ deuda.padron.tipoPadron || '—' }}
               </td>
 
-              <td class="col-left">{{ formatoFecha(deuda.deudaDesde) }}</td>
+              <td role="cell" data-etiqueta="Tributos" class="col-left">
+                <span class="tributos">{{
+                  deuda.tributos.map((t) => t.descripcion || t.codigo).join(', ') || '—'
+                }}</span>
+              </td>
 
-              <td class="col-right num dias">{{ deuda.diasAtraso ?? '—' }}</td>
+              <td role="cell" data-etiqueta="Desde" class="col-left num">
+                {{ formatoFecha(deuda.deudaDesde) }}
+              </td>
 
-              <td class="col-left">
+              <td role="cell" data-etiqueta="Días vencido" class="col-right num">
+                {{ numero(deuda.diasAtraso) }}
+              </td>
+
+              <td role="cell" data-etiqueta="Segmento" class="col-left">
                 <span class="segmento" :class="getSegmentoClass(deuda.segmentoMora?.nombre)">
                   {{ deuda.segmentoMora?.nombre ?? 'Sin segmento' }}
                 </span>
               </td>
 
-              <td class="col-right num importe">
+              <td role="cell" data-etiqueta="Importe" class="col-right num importe">
                 {{ formatoImporte(deuda.importe) }}
               </td>
-              <td class="col-detalle">
+              <td role="cell" class="col-detalle">
                 <button
                   type="button"
-                  class="boton-detalle"
+                  class="enlace boton-detalle"
                   :aria-label="`${detalleAbiertoId === deuda.id ? 'Ocultar' : 'Ver'} detalle del padrón ${deuda.padron.numeroPadron}, CM ${deuda.padron.cm}`"
                   :aria-expanded="detalleAbiertoId === deuda.id"
                   :aria-controls="`detalle-${deuda.id}`"
                   @click="alternarDetalle(deuda.id)"
                 >
                   {{ detalleAbiertoId === deuda.id ? 'Ocultar detalle' : 'Ver detalle'
-                  }}<span aria-hidden="true">{{ detalleAbiertoId === deuda.id ? '⌃' : '⌄' }}</span>
+                  }}<ChevronDownIcon
+                    aria-hidden="true"
+                    :class="{ girado: detalleAbiertoId === deuda.id }"
+                  />
                 </button>
               </td>
             </tr>
             <tr
               v-if="detalleAbiertoId === deuda.id"
               :id="`detalle-${deuda.id}`"
+              role="row"
               class="fila-detalle"
             >
-              <td colspan="9">
+              <td colspan="9" role="cell">
                 <section class="panel-detalle" :aria-label="`Detalle del CM ${deuda.padron.cm}`">
                   <header class="cabecera-detalle">
                     <div>
-                      <h3>Detalle del padrón {{ deuda.padron.numeroPadron || '—' }}</h3>
+                      <h2>Detalle del padrón {{ deuda.padron.numeroPadron || '—' }}</h2>
                       <p>
                         {{ nombreOrigen(deuda.padron.origen) }} · CM {{ deuda.padron.cm
                         }}<template v-if="deuda.padron.matricula">
@@ -124,7 +153,7 @@ const formatoFecha = fecha
                       </p>
                     </div>
                     <RouterLink
-                      class="enlace-evolucion"
+                      class="enlace enlace-evolucion"
                       :to="{
                         name: 'seguimiento-cuentas',
                         query: {
@@ -171,7 +200,7 @@ const formatoFecha = fecha
                     </button>
                   </div>
                   <div v-if="vistaDetalle === 'saldo'" class="contenido-detalle desglose-saldo">
-                    <h4>Desglose del saldo</h4>
+                    <h3>Desglose del saldo</h3>
                     <dl>
                       <div>
                         <dt>Deuda de facturas</dt>
@@ -195,7 +224,7 @@ const formatoFecha = fecha
                     v-else-if="vistaDetalle === 'resumen'"
                     class="contenido-detalle facturas-anios"
                   >
-                    <h4>Facturas y años de deuda</h4>
+                    <h3>Facturas y años de deuda</h3>
                     <dl>
                       <div>
                         <dt>Facturas vencidas consideradas</dt>
@@ -255,243 +284,163 @@ const formatoFecha = fecha
 </template>
 
 <style scoped>
-.col-detalle {
-  text-align: center;
+.num,
+dd {
+  font-variant-numeric: tabular-nums;
+}
+.tabla-datos .col-right {
+  text-align: right;
+}
+.tabla-datos > tbody > tr > .num {
+  white-space: nowrap;
+}
+.importe {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tributos {
+  overflow-wrap: anywhere;
+}
+tr.seleccionada {
+  background: var(--color-surface-secondary);
+}
+tr.seleccionada > td:first-child {
+  box-shadow: inset 2px 0 0 var(--color-primary);
+}
+.dato-secundario {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--texto-sm);
+}
+.segmento {
+  color: var(--color-text-fuerte);
+  font-weight: 600;
+}
+/* Solo la mora más grave lleva color, siempre junto con su nombre */
+.segmento.tardia {
+  color: var(--color-error);
+}
+
+.enlace-padron,
+.boton-detalle,
+.enlace-evolucion {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+.enlace-padron {
+  font-weight: 600;
+}
+.enlace-padron:hover,
+.boton-detalle:hover,
+.enlace-evolucion:hover {
+  text-decoration: underline;
 }
 .boton-detalle {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-primary);
-  font: inherit;
-  font-size: var(--texto-sm);
+  gap: var(--espacio-4);
   white-space: nowrap;
 }
-.boton-detalle[aria-expanded='true'] {
-  border-color: var(--color-primary);
+.boton-detalle svg {
+  width: 16px;
+  height: 16px;
 }
-.fila-detalle > td {
-  padding: 16px;
-  background: var(--color-background);
-  white-space: normal;
+.boton-detalle .girado {
+  transform: rotate(180deg);
 }
-.panel-detalle {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow: hidden;
+
+/* Detalle: se abre debajo de la fila, separado solo por líneas */
+.tabla-datos > tbody > .fila-detalle > td {
+  padding: var(--espacio-16);
+  background: var(--color-surface-secondary);
 }
 .cabecera-detalle {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 18px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4) var(--espacio-16);
 }
-.cabecera-detalle h3 {
-  font-size: 14px;
+.cabecera-detalle h2 {
+  font-size: var(--texto-base);
+  font-weight: 600;
 }
-.cabecera-detalle p {
-  margin-top: 5px;
+.cabecera-detalle p,
+.aclaracion-facturas,
+dt {
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .opciones-detalle {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 0 20px;
+  gap: 0 var(--espacio-16);
+  margin-top: var(--espacio-8);
   border-bottom: 1px solid var(--color-border);
 }
 .opciones-detalle button {
-  padding: 12px 0;
+  margin-bottom: -1px;
+  padding: var(--espacio-8) 0;
   border: 0;
   border-bottom: 2px solid transparent;
-  background: transparent;
+  background: none;
   color: var(--color-text-secondary);
-  font: inherit;
-  font-size: var(--texto-sm);
 }
 .opciones-detalle button[aria-pressed='true'] {
-  color: var(--color-primary);
   border-bottom-color: var(--color-primary);
-}
-.boton-detalle:focus-visible,
-.opciones-detalle button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-.contenido-detalle {
-  padding: 20px;
-}
-.contenido-detalle h4 {
-  font-size: var(--texto-base);
-  margin-bottom: 18px;
-}
-.contenido-detalle dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 20px;
-  margin: 0;
-}
-.contenido-detalle dt {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-.contenido-detalle dd {
-  margin: 6px 0 0;
-  font-size: var(--titulo-panel);
+  color: var(--color-primary);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+}
+.contenido-detalle,
+.contenido-externo {
+  padding-top: var(--espacio-16);
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--espacio-12) var(--espacio-16);
+  margin: var(--espacio-8) 0 0;
+}
+dd {
+  margin: 2px 0 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.contenido-externo {
-  padding: 16px;
-}
 .aclaracion-facturas {
-  margin-top: 18px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  margin-top: var(--espacio-12);
 }
-.deudas {
-  width: 100%;
-  min-width: 0;
-}
-
-.tabla-contenedor {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-/* Tabla: estilo común .tabla-datos (main.css) */
-table {
-  white-space: nowrap;
-}
-
-tbody tr {
-  background: var(--color-surface);
-  transition: background-color 0.15s ease;
-}
-
-tbody tr:hover {
-  background: var(--color-surface-secondary);
-}
-
-tbody tr:last-child td {
-  border-bottom: none;
-}
-
-tbody tr.seleccionada {
-  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
-}
-tbody tr.seleccionada td:first-child {
-  box-shadow: inset 2px 0 0 var(--color-primary);
-}
-.enlace-padron {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--color-primary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.enlace-padron:hover {
-  text-decoration: underline;
-}
-.enlace-padron:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 4px;
-  border-radius: 2px;
-}
-
-.enlace-evolucion {
-  color: var(--color-primary);
-  font-size: var(--texto-sm);
-}
-.enlace-evolucion:hover {
-  text-decoration: underline;
-}
-.enlace-evolucion:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
-.col-left {
-  text-align: left;
-}
-
-.col-right {
-  text-align: right;
-}
-
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-.dias {
-  color: var(--color-text);
-  font-weight: 500;
-}
-
-.dato-secundario {
-  display: block;
-  margin-top: 3px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
-}
-
-.tributo {
-  display: inline-block;
-  margin: 1px 3px 1px 0;
-  padding: 3px 7px;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
-  font-weight: 500;
-}
-
-.segmento {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-}
-
-.segmento.temprana {
-  color: var(--color-temprana);
-}
-
-.segmento.inicial {
-  color: var(--color-inicial);
-}
-
-.segmento.tardia {
-  color: var(--color-tardia);
-}
-
-.importe {
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.vacio {
-  padding: 24px 16px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-base);
-  text-align: center;
-}
-
 @media (max-width: 599px) {
-  th,
-  td {
-    padding: 10px 12px;
+  .enlace-padron,
+  .boton-detalle,
+  .enlace-evolucion,
+  .opciones-detalle button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .tabla-datos > tbody > .fila-detalle > td {
+    padding: var(--espacio-12) 0;
+  }
+}
+@media (max-width: 899px) {
+  tr.seleccionada {
+    padding-inline: var(--espacio-12) var(--espacio-8);
+    box-shadow: inset 2px 0 0 var(--color-primary);
+  }
+  tr.seleccionada > td:first-child {
+    box-shadow: none;
+  }
+}
+@media (pointer: coarse) {
+  .enlace-padron,
+  .boton-detalle,
+  .enlace-evolucion,
+  .opciones-detalle button {
+    min-height: 44px;
   }
 }
 </style>

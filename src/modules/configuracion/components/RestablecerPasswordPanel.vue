@@ -58,7 +58,7 @@ function cerrar() {
 
 <template>
   <section v-enfocar class="formulario" aria-labelledby="titulo-reset-password">
-    <h3 id="titulo-reset-password">Restablecer contraseña de {{ usuario.username }}</h3>
+    <h2 id="titulo-reset-password">Restablecer contraseña de {{ usuario.username }}</h2>
     <template v-if="password">
       <p>
         Entregá la contraseña temporal por un canal seguro. Solo se muestra esta vez; al cerrar no
@@ -74,7 +74,7 @@ function cerrar() {
             spellcheck="false"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button type="button" class="boton boton-control copiar" @click="copiar">Copiar</button>
+          <button type="button" class="boton copiar" @click="copiar">Copiar</button>
         </span>
       </label>
       <p v-if="copiado" role="status" class="ayuda">{{ copiado }}</p>
@@ -87,7 +87,7 @@ function cerrar() {
       <p>
         Se cerrarán las sesiones del usuario. Deberá cambiar la contraseña temporal al ingresar.
       </p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="alerta" role="alert">{{ error }}</p>
       <div class="botones">
         <button type="button" class="boton" :disabled="cargando" @click="cerrar">Cancelar</button>
         <button type="button" class="boton boton-primario" :disabled="cargando" @click="generar">
@@ -99,31 +99,16 @@ function cerrar() {
 </template>
 
 <style scoped>
-.formulario {
-  display: grid;
-  gap: var(--spacing-sm);
-}
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-}
-label {
-  display: grid;
-  gap: 4px;
-}
-input {
-  width: fit-content;
-  max-width: 100%;
-  font-family: monospace;
-}
 .fila-copiar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
+  margin-top: var(--espacio-4);
 }
-.ayuda {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
+/* Letra de ancho fijo: distingue 0 de O y 1 de l al transcribir la clave */
+.fila-copiar input {
+  flex: 1;
+  min-width: 0;
+  font-family: monospace;
 }
 </style>

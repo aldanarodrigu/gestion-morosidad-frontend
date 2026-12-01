@@ -131,7 +131,7 @@ describe('crear y editar', () => {
     vi.mocked(api.crearGrupo).mockResolvedValue(grupo(9, 'Nuevo'))
     vi.mocked(api.obtenerAvance).mockImplementation(async (id) => avance(id, 'Nuevo'))
     const w = await montar()
-    await boton(w, 'Nuevo grupo').trigger('click')
+    await boton(w, 'Crear grupo').trigger('click')
     await flushPromises()
     await w.get('form').trigger('submit')
     expect(w.text()).toContain('Ingresá un nombre para el grupo.')
@@ -191,7 +191,7 @@ describe('crear y editar', () => {
 describe('borrador', () => {
   it('sobrevive a salir y a recargar, sin guardar datos de las personas', async () => {
     const w = await montar()
-    await boton(w, 'Nuevo grupo').trigger('click')
+    await boton(w, 'Crear grupo').trigger('click')
     await w.get('#grupo-nombre').setValue('A medias')
     useBorradoresStore().grupo!.cuentas = [{ cm: '100', origen: 'SUCIVE', nombre: 'PERSONA PRIVADA' }]
     w.unmount()

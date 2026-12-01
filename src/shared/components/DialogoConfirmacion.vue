@@ -17,6 +17,8 @@ const props = withDefaults(
     error?: string
     /** Clase extra para el botón de confirmar (por ejemplo, para identificarlo en pruebas). */
     claseConfirmar?: string
+    /** Elimina o descarta algo: el botón de confirmar va en rojo. */
+    peligro?: boolean
   }>(),
   {
     textoProcesando: 'Procesando...',
@@ -24,6 +26,7 @@ const props = withDefaults(
     procesando: false,
     error: '',
     claseConfirmar: '',
+    peligro: false,
   },
 )
 const emit = defineEmits<{ confirmar: []; cancelar: [] }>()
@@ -55,23 +58,23 @@ function alCerrar() {
 <template>
   <dialog
     ref="dialogo"
-    class="dialogo-confirmacion"
+    class="dialogo"
     :aria-labelledby="`${id}-titulo`"
     :aria-describedby="`${id}-cuerpo`"
     @cancel.prevent="cancelar"
     @close="alCerrar"
   >
     <template v-if="abierto">
-      <h3 :id="`${id}-titulo`">{{ titulo }}</h3>
+      <h2 :id="`${id}-titulo`">{{ titulo }}</h2>
       <div :id="`${id}-cuerpo`" class="cuerpo"><slot /></div>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <div class="botones">
-        <button class="secundario" type="button" autofocus :disabled="procesando" @click="cancelar">
+        <button class="boton" type="button" autofocus :disabled="procesando" @click="cancelar">
           {{ textoCancelar }}
         </button>
         <button
-          class="primario"
-          :class="claseConfirmar"
+          class="boton boton-primario"
+          :class="[claseConfirmar, { 'boton-peligro': peligro }]"
           type="button"
           :disabled="procesando"
           @click="emit('confirmar')"
@@ -84,45 +87,13 @@ function alCerrar() {
 </template>
 
 <style scoped>
-.dialogo-confirmacion {
-  position: fixed;
-  inset: 0;
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  margin: auto;
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-md);
-  font-size: var(--texto-base);
-}
-
-.dialogo-confirmacion::backdrop {
-  background: rgb(16 24 40 / 45%);
-}
-
-h3 {
-  margin-bottom: 12px;
-  font-size: var(--titulo-panel);
-}
-
 .cuerpo {
   display: grid;
-  gap: 8px;
+  gap: var(--espacio-8);
+  margin-block: var(--espacio-12) var(--espacio-24);
   overflow-wrap: anywhere;
 }
-
 .error {
-  margin-top: 12px;
-  color: var(--color-tardia);
-}
-
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-lg);
+  margin-bottom: var(--espacio-16);
 }
 </style>

@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import { isAxiosError } from 'axios'
 import { useRouter } from 'vue-router'
+import AccesoLayout from '../components/AccesoLayout.vue'
+import EnlaceVolver from '@/shared/components/EnlaceVolver.vue'
 import { authService } from '../services/auth.service'
 import { useAuthStore } from '../stores/auth.store'
 import { validarLongitudPassword } from '../utils/password'
@@ -54,14 +56,17 @@ function cerrarSesion() {
 </script>
 
 <template>
-  <main class="pagina-password">
+  <AccesoLayout>
+    <EnlaceVolver v-if="!auth.requiereCambioPassword && !guardando" :a="auth.inicio">{{
+      auth.puedeVerCartera ? 'Cartera' : 'Administración'
+    }}</EnlaceVolver>
     <form class="panel" @submit.prevent="guardar">
       <h1>Cambiar contraseña</h1>
       <p v-if="auth.requiereCambioPassword">
         Ingresá la contraseña temporal y elegí una nueva para acceder al sistema.
       </p>
       <fieldset :disabled="guardando">
-        <label>
+        <label class="campo-form">
           {{ auth.requiereCambioPassword ? 'Contraseña temporal' : 'Contraseña actual' }}
           <input
             v-model="actual"
@@ -71,7 +76,7 @@ function cerrarSesion() {
             maxlength="72"
           />
         </label>
-        <label>
+        <label class="campo-form">
           Nueva contraseña
           <input
             v-model="nueva"
@@ -82,7 +87,7 @@ function cerrarSesion() {
             maxlength="72"
           />
         </label>
-        <label>
+        <label class="campo-form">
           Confirmar nueva contraseña
           <input
             v-model="confirmar"
@@ -93,8 +98,8 @@ function cerrarSesion() {
           />
         </label>
       </fieldset>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <div class="acciones">
+      <p v-if="error" class="alerta" role="alert">{{ error }}</p>
+      <div class="botones">
         <button
           v-if="auth.requiereCambioPassword"
           type="button"
@@ -104,54 +109,21 @@ function cerrarSesion() {
         >
           Cerrar sesión
         </button>
-        <RouterLink v-else-if="!guardando" :to="auth.inicio">Volver</RouterLink>
         <button class="boton boton-primario" type="submit" :disabled="guardando">
           {{ guardando ? 'Guardando...' : 'Guardar contraseña' }}
         </button>
       </div>
     </form>
-  </main>
+  </AccesoLayout>
 </template>
 
 <style scoped>
-.pagina-password {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: var(--spacing-lg);
-}
-.panel {
-  width: min(420px, 100%);
-  display: grid;
-  gap: var(--spacing-md);
-  padding: var(--spacing-xl);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-}
-h1 {
-  font-size: 19px;
-}
-p,
-label,
-.acciones {
-  font-size: var(--texto-base);
-}
+.panel,
 fieldset {
   display: grid;
-  gap: var(--spacing-md);
-  border: 0;
-  padding: 0;
+  gap: var(--espacio-16);
 }
-label {
-  display: grid;
-  gap: var(--spacing-xs);
-}
-.acciones {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.panel {
+  padding: var(--espacio-24);
 }
 </style>

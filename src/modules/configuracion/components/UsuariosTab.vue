@@ -132,37 +132,37 @@ function nombresRoles(roles: Rol[]) {
         <button
           v-if="!formulario && !usuarioParaReset"
           type="button"
-          class="primario"
+          class="boton boton-primario"
           @click="abrir()"
         >
-          + Crear usuario
+          Crear usuario
         </button>
       </header>
       <AvisoCarga :activo="cargando" texto="Cargando usuarios" />
-      <div v-if="esqueleto" class="tabla-contenedor" aria-hidden="true">
-        <table class="tabla-datos">
-          <thead>
-            <tr>
-              <th scope="col">Usuario</th>
-              <th scope="col">Roles</th>
-              <th scope="col">Estado</th>
-              <th scope="col"><span class="sr-only">Opciones</span></th>
+      <div v-if="esqueleto" class="tabla-contenedor-datos" aria-hidden="true">
+        <table role="table" class="tabla-datos tabla-apilable">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Usuario</th>
+              <th role="columnheader" scope="col">Roles</th>
+              <th role="columnheader" scope="col">Estado</th>
+              <th role="columnheader" scope="col"><span class="sr-only">Opciones</span></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             <SkeletonFilas :columnas="4" :filas="5" :anchos="['7em', '10em', '4em', '12em']" />
           </tbody>
         </table>
       </div>
       <template v-else-if="cargando" />
-      <div v-else-if="errorCarga" role="alert" class="error">
+      <div v-else-if="errorCarga" role="alert" class="alerta">
         <p>{{ errorCarga }}</p>
-        <button class="secundario" type="button" @click="cargar">Reintentar</button>
+        <button class="boton" type="button" @click="cargar">Reintentar</button>
       </div>
       <template v-else>
         <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
         <form v-enfocar v-if="formulario" class="formulario" @submit.prevent="guardar">
-          <h3>{{ formulario.id ? 'Editar usuario' : 'Crear usuario' }}</h3>
+          <h2>{{ formulario.id ? 'Editar usuario' : 'Crear usuario' }}</h2>
           <fieldset :disabled="guardando">
             <div class="campos">
               <div>
@@ -232,11 +232,11 @@ function nombresRoles(roles: Rol[]) {
               activo</label
             >
           </fieldset>
-          <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
+          <p v-if="errorFormulario" role="alert" class="alerta">{{ errorFormulario }}</p>
           <div class="botones">
-            <button class="secundario" type="button" :disabled="guardando" @click="cancelar">
+            <button class="boton" type="button" :disabled="guardando" @click="cancelar">
               Cancelar</button
-            ><button class="primario" type="submit" :disabled="guardando">
+            ><button class="boton boton-primario" type="submit" :disabled="guardando">
               {{ guardando ? 'Guardando...' : 'Guardar usuario' }}
             </button>
           </div>
@@ -246,24 +246,32 @@ function nombresRoles(roles: Rol[]) {
           :usuario="usuarioParaReset"
           @cerrar="usuarioParaReset = null"
         />
-        <div v-if="usuarios.length" class="tabla-contenedor">
-          <table class="tabla-datos">
-            <thead>
-              <tr>
-                <th scope="col">Usuario</th>
-                <th scope="col">Roles</th>
-                <th scope="col">Estado</th>
-                <th scope="col"><span class="sr-only">Opciones</span></th>
+        <div
+          v-if="usuarios.length"
+          class="tabla-contenedor-datos"
+          role="group"
+          aria-label="Usuarios"
+          tabindex="0"
+        >
+          <table role="table" class="tabla-datos tabla-apilable">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Usuario</th>
+                <th role="columnheader" scope="col">Roles</th>
+                <th role="columnheader" scope="col">Estado</th>
+                <th role="columnheader" scope="col"><span class="sr-only">Opciones</span></th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="usuario in usuarios" :key="usuario.id">
-                <td class="nombre">{{ usuario.username }}</td>
-                <td>{{ nombresRoles(usuario.roles) }}</td>
-                <td class="estado" :class="{ inactivo: !usuario.activo }">
-                  {{ usuario.activo ? 'Activo' : 'Inactivo' }}
+            <tbody role="rowgroup">
+              <tr role="row" v-for="usuario in usuarios" :key="usuario.id">
+                <td data-etiqueta="Usuario" role="cell" class="nombre">{{ usuario.username }}</td>
+                <td data-etiqueta="Roles" role="cell">{{ nombresRoles(usuario.roles) }}</td>
+                <td data-etiqueta="Estado" role="cell">
+                  <span class="estado" :class="{ inactivo: !usuario.activo }">{{
+                    usuario.activo ? 'Activo' : 'Inactivo'
+                  }}</span>
                 </td>
-                <td>
+                <td role="cell" class="opciones">
                   <button
                     type="button"
                     class="enlace editar"
@@ -274,7 +282,6 @@ function nombresRoles(roles: Rol[]) {
                     Editar
                   </button>
                   <template v-if="usuario.id !== auth.user?.id">
-                    <span class="separador-acciones" aria-hidden="true">·</span>
                     <button
                       type="button"
                       class="enlace reset-password"
@@ -298,140 +305,55 @@ function nombresRoles(roles: Rol[]) {
 
 <style scoped>
 .usuarios {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-  font-size: var(--texto-base);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
 }
 .cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-md);
-}
-.ayuda {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  margin: 0;
-}
-.tabla-contenedor {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-/* Tabla: estilo común .tabla-datos (main.css) */
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-tbody tr:hover {
-  background: var(--color-surface-secondary);
+  gap: var(--espacio-8) var(--espacio-16);
 }
 .nombre {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.estado {
-  color: var(--color-primary);
-}
-.estado.inactivo {
-  color: var(--color-text-secondary);
-}
-.formulario {
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-}
-h3 {
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0 0 20px;
-}
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.campos {
+.formulario > fieldset {
   display: grid;
-  /* Tantas columnas como entren (mín. 220px); una sola en móvil */
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--spacing-md);
-}
-label,
-legend {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-label {
-  display: block;
-  margin-bottom: 6px;
-}
-input:not([type='checkbox']) {
-  width: 100%;
-}
-input[readonly] {
-  background: var(--color-background);
+  gap: var(--espacio-16);
 }
 .roles {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-md);
-  margin: 20px 0;
+  gap: var(--espacio-8) var(--espacio-16);
 }
-legend {
-  margin-bottom: 10px;
+.roles legend {
+  margin-bottom: var(--espacio-8);
 }
-.opcion {
+.formulario .opcion {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espacio-8);
+  min-height: 28px;
   margin: 0;
+  color: var(--color-text);
+  font-size: var(--texto-base);
+  font-weight: 400;
 }
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.separador-acciones {
-  margin-inline: var(--spacing-xs);
-  color: var(--color-text-secondary);
-}
-.enlace {
-  padding: 0;
-  border: 0;
-  color: var(--color-primary);
-  background: none;
+input[readonly] {
+  background: var(--color-background);
 }
 .ayuda-campo {
-  margin: 4px 0 0;
-  font-size: var(--texto-sm);
+  margin-top: var(--espacio-4);
   color: var(--color-text-secondary);
-  max-width: 32ch;
+  font-size: var(--texto-sm);
 }
 .error.ayuda-campo {
-  color: var(--color-tardia);
+  color: var(--color-error);
 }
-.confirmacion {
-  color: var(--color-temprana);
-  margin: 0;
-}
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 599px) {
-  .campos {
-    grid-template-columns: 1fr;
-  }
-  .cabecera {
-    flex-wrap: wrap;
-  }
-  .formulario {
-    padding: var(--spacing-md);
-  }
+.enlace + .enlace {
+  margin-left: var(--espacio-16);
 }
 </style>

@@ -138,8 +138,8 @@ async function guardar() {
 }
 </script>
 <template>
-  <section class="periodos" aria-label="Períodos de mora">
-    <div class="selector-padtipo">
+  <div class="periodos">
+    <div class="campo-form selector-padtipo">
       <label for="mora-padtipo">PadTipo</label>
       <select id="mora-padtipo" v-model="tipoPadron" :disabled="guardando">
         <option :value="null">Rangos base</option>
@@ -162,23 +162,23 @@ async function guardar() {
           filas.every((f) => f.rango)
         "
         type="button"
-        class="primario editar"
+        class="boton boton-primario editar"
         @click="editar"
       >
         Editar períodos
       </button>
     </header>
     <AvisoCarga :activo="cargando" texto="Cargando períodos" />
-    <div v-if="esqueleto" class="tabla-contenedor" aria-hidden="true">
-      <table class="tabla-datos">
-        <thead>
-          <tr>
-            <th scope="col">Segmento</th>
-            <th scope="col">Desde</th>
-            <th scope="col">Hasta</th>
+    <div v-if="esqueleto" class="tabla-contenedor-datos" aria-hidden="true">
+      <table role="table" class="tabla-datos tabla-apilable">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Segmento</th>
+            <th role="columnheader" scope="col">Desde</th>
+            <th role="columnheader" scope="col">Hasta</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           <SkeletonFilas
             :columnas="3"
             :filas="3"
@@ -189,9 +189,9 @@ async function guardar() {
       </table>
     </div>
     <template v-else-if="cargando" />
-    <div v-else-if="errorCarga" role="alert" class="error">
+    <div v-else-if="errorCarga" role="alert" class="alerta">
       <p>{{ errorCarga }}</p>
-      <button type="button" class="secundario" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <template v-else>
       <p v-if="tipoPadron === null" class="ayuda">
@@ -208,31 +208,39 @@ async function guardar() {
       <button
         v-if="puedeEditar && !usaBase && !formulario"
         type="button"
-        class="secundario restaurar"
+        class="boton restaurar"
         :disabled="guardando"
         @click="restaurar"
       >
         Usar rangos base
       </button>
-      <p v-if="errorFormulario && !formulario" role="alert" class="error">{{ errorFormulario }}</p>
+      <p v-if="errorFormulario && !formulario" role="alert" class="alerta">{{ errorFormulario }}</p>
       <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
-      <div v-if="filas.length" class="tabla-contenedor">
-        <table class="tabla-datos">
-          <thead>
-            <tr>
-              <th scope="col">Segmento</th>
-              <th scope="col">Desde</th>
-              <th scope="col">Hasta</th>
+      <div
+        v-if="filas.length"
+        class="tabla-contenedor-datos"
+        role="group"
+        aria-label="Períodos de mora"
+        tabindex="0"
+      >
+        <table role="table" class="tabla-datos tabla-apilable">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Segmento</th>
+              <th role="columnheader" scope="col">Desde</th>
+              <th role="columnheader" scope="col">Hasta</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="fila in filas" :key="fila.id">
-              <td>
+          <tbody role="rowgroup">
+            <tr role="row" v-for="fila in filas" :key="fila.id">
+              <td role="cell">
                 <strong>{{ fila.nombre }}</strong>
                 <p v-if="fila.descripcion" class="ayuda detalle">{{ fila.descripcion }}</p>
               </td>
-              <td>{{ fila.rango ? `${fila.rango.diasDesde} días` : '—' }}</td>
-              <td>
+              <td data-etiqueta="Desde" role="cell">
+                {{ fila.rango ? `${fila.rango.diasDesde} días` : '—' }}
+              </td>
+              <td data-etiqueta="Hasta" role="cell">
                 {{
                   !fila.rango
                     ? 'Sin rango vigente'
@@ -280,128 +288,66 @@ async function guardar() {
           seleccionado, cualquiera sea su combinación de tributos. Los rangos anteriores quedan en
           el historial.
         </p>
-        <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
+        <p v-if="errorFormulario" role="alert" class="alerta">{{ errorFormulario }}</p>
         <div class="botones">
-          <button class="secundario" type="button" :disabled="guardando" @click="cancelar">
+          <button class="boton" type="button" :disabled="guardando" @click="cancelar">
             Cancelar</button
-          ><button class="primario" type="submit" :disabled="guardando">
+          ><button class="boton boton-primario" type="submit" :disabled="guardando">
             {{ guardando ? 'Guardando...' : 'Guardar períodos' }}
           </button>
         </div>
       </form>
     </template>
-  </section>
+  </div>
 </template>
+
 <style scoped>
 .periodos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-  font-size: var(--texto-base);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
 }
 .cabecera {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--spacing-md);
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-8) var(--espacio-16);
 }
-.ayuda {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  margin: 0;
+.selector-padtipo {
+  max-width: 400px;
 }
-.tabla-contenedor {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-/* Tabla: estilo común .tabla-datos (main.css) */
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-td:not(:first-child) {
-  white-space: nowrap;
+td {
   font-variant-numeric: tabular-nums;
 }
-.detalle {
-  margin-top: 4px;
-  max-width: 560px;
-}
-strong,
 .nombre {
   font-weight: 600;
-}
-.formulario {
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-}
-h3 {
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 12px;
-}
-.explicacion {
-  margin: 12px 0 20px;
-}
-fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
 }
 .rango {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
   align-items: center;
-  gap: var(--spacing-md);
-  margin-bottom: var(--spacing-md);
+  gap: var(--espacio-8) var(--espacio-16);
 }
-label,
+.rango + .rango {
+  margin-top: var(--espacio-12);
+}
 .etiqueta {
-  display: block;
-  margin-bottom: 6px;
-  font-size: var(--texto-sm);
   color: var(--color-text-secondary);
+  font-size: var(--texto-sm);
 }
 .desde {
   display: block;
-  padding: 10px 0;
-}
-select {
-  width: 100%;
 }
 .restaurar {
-  align-self: flex-start;
-}
-input {
-  width: 100%;
-}
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.confirmacion {
-  margin: 0;
-  color: var(--color-temprana);
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  justify-self: start;
 }
 @media (max-width: 599px) {
   .rango {
     grid-template-columns: 1fr 1fr;
   }
-  .nombre {
+  .rango .nombre {
     grid-column: 1 / -1;
-  }
-  .formulario {
-    padding: var(--spacing-md);
   }
 }
 </style>

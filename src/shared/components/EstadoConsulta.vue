@@ -45,6 +45,6 @@ const esqueleto = useEsqueleto(() => props.cargando)
 .estado-error {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
 }
 </style>

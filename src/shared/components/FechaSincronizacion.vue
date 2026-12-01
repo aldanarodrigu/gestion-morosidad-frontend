@@ -37,7 +37,7 @@ const mostrar = fechaHora
 <style scoped>
 .fecha-sincronizacion {
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   font-weight: 400;
   line-height: 1.5;
 }

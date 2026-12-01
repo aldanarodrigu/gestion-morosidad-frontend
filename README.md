@@ -32,6 +32,24 @@ API_PROXY_TARGET=http://localhost:9080 npm run dev
 ```
 
 
+## Sistema visual
+
+Todo sale de `src/assets/styles/main.css`: colores, tamaños, espacios y componentes base. Las
+pantallas solo agregan en su `<style scoped>` lo propio de su distribucion. No usar colores ni
+medidas sueltas.
+
+- **Colores:** base neutra y un solo color para acciones (`--color-primary`). Los de estado
+  (`exito`, `advertencia`, `error`, `info`) tienen significado fijo. Solo Mora Tardia va en rojo.
+- **Tamaños:** texto 22 / 16 / 14 / 12, espacios 4 / 8 / 12 / 16 / 24 / 32 y radios 4 / 6. Las
+  sombras son solo para elementos flotantes.
+- **Pantalla:** `PaginaLayout`, con el titulo a la izquierda y las acciones a la derecha
+  (`#acciones`). Para volver se usa `EnlaceVolver` en `#volver`.
+- **Botones:** `boton`, `boton boton-primario`, `boton boton-peligro` y `enlace`.
+- **Formularios y avisos:** `campo-form`, `grilla-formulario`, `error-campo`, `alerta` (error),
+  `confirmacion`, `nota` y `vacio`. En celular, los filtros van dentro de `FiltrosPlegables`.
+- **Tablas:** `tabla-datos tabla-apilable`. Por debajo de 900px cada fila se apila: hay que poner
+  `data-etiqueta` en cada celda y los `role` de tabla, porque el cambio de `display` los quita.
+
 ## Navegacion
 
 - **Cartera** (`/cartera`) y ficha del contribuyente.

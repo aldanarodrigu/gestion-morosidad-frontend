@@ -203,7 +203,7 @@ function cerrarSesion() {
         <li v-for="seccion in secciones" :key="seccion.to">
           <RouterLink
             :to="seccion.to"
-            class="enlace"
+            class="enlace-nav"
             :class="{ 'router-link-active': incluida(seccion) }"
             @click="cerrarMenus()"
           >
@@ -273,9 +273,9 @@ function cerrarSesion() {
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
+  gap: var(--espacio-24);
   height: var(--navbar-alto);
-  padding: 0 var(--spacing-lg);
+  padding: 0 var(--espacio-24);
   background-color: var(--color-surface);
   color: var(--navbar-texto);
   border-bottom: 1px solid var(--color-border);
@@ -289,14 +289,14 @@ function cerrarSesion() {
 }
 
 button,
-.enlace,
+.enlace-nav,
 .marca,
 .opcion-usuario {
   border-radius: var(--radius-sm);
 }
 
 button:focus-visible,
-.enlace:focus-visible,
+.enlace-nav:focus-visible,
 .marca:focus-visible,
 .opcion-usuario:focus-visible {
   outline: 2px solid var(--navbar-destacado);
@@ -307,7 +307,7 @@ button:focus-visible,
 .marca {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--espacio-12);
   flex-shrink: 0;
   height: 40px;
   border-radius: 0;
@@ -333,8 +333,7 @@ button:focus-visible,
 }
 
 .sistema {
-  font-family: 'Montserrat', sans-serif;
-  font-size: var(--titulo-panel);
+  font-size: var(--texto-seccion);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--color-text);
@@ -342,7 +341,7 @@ button:focus-visible,
 }
 
 .institucion {
-  font-size: 11.5px;
+  font-size: var(--texto-sm);
   font-weight: 500;
   color: var(--navbar-texto-suave);
   white-space: nowrap;
@@ -373,32 +372,32 @@ button:focus-visible,
   display: none;
 }
 
-.enlace {
+.enlace-nav {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
-  margin: 10px 0;
+  gap: var(--espacio-8);
+  padding: 0 var(--espacio-12);
+  margin: var(--espacio-12) 0;
   color: var(--navbar-texto);
-  font-size: 14px;
+  font-size: var(--texto-base);
   font-weight: 500;
   white-space: nowrap;
   transition: color 0.15s ease;
 }
 
 /* Hover sutil: solo cambia el color del texto */
-.enlace:hover {
+.enlace-nav:hover {
   color: var(--navbar-destacado);
 }
 
-.enlace.router-link-active {
+.enlace-nav.router-link-active {
   color: var(--navbar-destacado);
   font-weight: 600;
 }
 
 /* Línea del estado activo apoyada sobre el borde inferior del navbar */
-.enlace.router-link-active::after {
+.enlace-nav.router-link-active::after {
   content: '';
   position: absolute;
   left: 14px;
@@ -423,8 +422,8 @@ button:focus-visible,
 .boton-usuario {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--espacio-8);
+  padding: var(--espacio-8) var(--espacio-8);
   border: 0;
   background: transparent;
   color: var(--navbar-texto);
@@ -475,24 +474,24 @@ button:focus-visible,
   right: 0;
   z-index: 40;
   width: 240px;
-  padding: var(--spacing-sm);
+  padding: var(--espacio-8);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--sombra-flotante);
 }
 
 .cuenta {
   display: flex;
   flex-direction: column;
-  padding: 8px 10px 12px;
-  margin-bottom: 6px;
+  padding: var(--espacio-8) var(--espacio-12) var(--espacio-12);
+  margin-bottom: var(--espacio-8);
   border-bottom: 1px solid var(--color-border);
 }
 
 .cuenta-nombre {
-  font-size: 14px;
+  font-size: var(--texto-base);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -506,13 +505,13 @@ button:focus-visible,
 .opcion-usuario {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--espacio-12);
   width: 100%;
-  padding: 10px;
+  padding: var(--espacio-12);
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--texto-base);
   text-align: left;
 }
 
@@ -526,7 +525,7 @@ button:focus-visible,
 }
 
 .opcion-usuario.salir {
-  color: var(--color-tardia);
+  color: var(--color-error);
 }
 
 /* Botón hamburguesa: solo en pantallas chicas */
@@ -556,17 +555,17 @@ button:focus-visible,
 /* Notebooks chicas y tablet horizontal: menú compacto en una sola fila */
 @media (max-width: 1365px) {
   .navbar {
-    gap: var(--spacing-md);
-    padding: 0 var(--spacing-md);
+    gap: var(--espacio-16);
+    padding: 0 var(--espacio-16);
   }
 
-  .enlace {
-    gap: 6px;
-    padding: 0 10px;
+  .enlace-nav {
+    gap: var(--espacio-8);
+    padding: 0 var(--espacio-12);
     font-size: var(--texto-base);
   }
 
-  .enlace.router-link-active::after {
+  .enlace-nav.router-link-active::after {
     left: 10px;
     right: 10px;
   }
@@ -605,7 +604,7 @@ button:focus-visible,
     position: fixed;
     inset: 0;
     z-index: 35;
-    background: rgba(16, 24, 40, 0.45);
+    background: var(--color-velo);
   }
 
   .navegacion {
@@ -618,11 +617,11 @@ button:focus-visible,
     width: min(300px, 85vw);
     height: 100vh;
     height: 100dvh;
-    padding: var(--spacing-md) var(--spacing-sm);
+    padding: var(--espacio-16) var(--espacio-8);
     overflow-y: auto;
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--sombra-flotante);
   }
 
   .navegacion.abierta {
@@ -633,7 +632,7 @@ button:focus-visible,
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 4px 8px 12px;
+    padding: 0 var(--espacio-4) var(--espacio-8) var(--espacio-12);
   }
 
   .cerrar-panel {
@@ -671,25 +670,25 @@ button:focus-visible,
     gap: 2px;
   }
 
-  .enlace {
+  .enlace-nav {
     flex: 1;
-    gap: 12px;
+    gap: var(--espacio-12);
     margin: 0;
-    padding: 12px;
+    padding: var(--espacio-12);
     color: var(--color-text);
-    font-size: var(--titulo-panel);
+    font-size: var(--texto-seccion);
   }
 
-  .enlace:hover {
+  .enlace-nav:hover {
     color: var(--color-primary);
   }
 
-  .enlace.router-link-active {
+  .enlace-nav.router-link-active {
     color: var(--color-primary);
     background-color: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
   }
 
-  .enlace.router-link-active::after {
+  .enlace-nav.router-link-active::after {
     left: 0;
     right: auto;
     top: 8px;
@@ -700,7 +699,7 @@ button:focus-visible,
     background-color: var(--color-primary);
   }
 
-  .enlace:focus-visible {
+  .enlace-nav:focus-visible {
     outline-color: var(--color-primary);
     outline-offset: -2px;
   }
@@ -717,12 +716,12 @@ button:focus-visible,
 
 @media (max-width: 599px) {
   .navbar {
-    gap: var(--spacing-sm);
-    padding: 0 var(--spacing-sm);
+    gap: var(--espacio-8);
+    padding: 0 var(--espacio-8);
   }
 
   .marca {
-    gap: 8px;
+    gap: var(--espacio-8);
   }
 
   .marca img {
@@ -734,11 +733,11 @@ button:focus-visible,
   }
 
   .sistema {
-    font-size: 14px;
+    font-size: var(--texto-base);
   }
 
   .boton-usuario {
-    padding: 6px;
+    padding: var(--espacio-8);
   }
 
   .boton-usuario .flecha {
@@ -747,7 +746,7 @@ button:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enlace,
+  .enlace-nav,
   .flecha,
   .boton-usuario,
   .boton-menu {

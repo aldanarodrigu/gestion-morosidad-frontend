@@ -9,6 +9,7 @@ import {
   obtenerCatalogosReporte,
   exportarReporte,
 } from '../services/reporteService'
+import FiltrosPlegables from '@/shared/components/FiltrosPlegables.vue'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import EvolucionMensual from '../components/EvolucionMensual.vue'
 import DeudaPorTipoGrafico from '../components/DeudaPorTipoGrafico.vue'
@@ -66,7 +67,10 @@ async function descargar() {
     descargarArchivo(archivo, 'reporte-cartera.xlsx')
   } catch (e) {
     if (!salida.aborted)
-      errorExportacion.value = mensajeDeError(e, 'No se pudo exportar el reporte. Intentá nuevamente.')
+      errorExportacion.value = mensajeDeError(
+        e,
+        'No se pudo exportar el reporte. Intentá nuevamente.',
+      )
   } finally {
     exportando.value = false
   }
@@ -88,12 +92,12 @@ const porSegmento = computed(() =>
     nombre: s.nombre || 'Sin segmento',
     color:
       s.orden === 1
-        ? 'var(--color-temprana)'
+        ? 'var(--color-serie-clara)'
         : s.orden === 2
-          ? 'var(--color-inicial)'
+          ? 'var(--color-serie-secundaria)'
           : s.orden === 3
-            ? 'var(--color-tardia)'
-            : 'var(--color-text-light)',
+            ? 'var(--color-error)'
+            : 'var(--color-grafico-neutro)',
   })),
 )
 const COLORES_TIPO = [1, 2, 3, 4, 5].map((n) => `var(--color-categoria-${n})`)
@@ -157,6 +161,9 @@ const indicadores = computed(() => [
     nota: 'Padrones incluidos en el reporte',
   },
 ])
+const filtrosActivos = computed(
+  () => [filtros.origen, filtros.tipoPadron, filtros.segmento].filter((v) => v !== '').length,
+)
 const fechaGeneracion = computed(() => (datos.value ? fechaHora(datos.value.generado) : ''))
 function limpiar() {
   filtros.origen = ''
@@ -166,85 +173,83 @@ function limpiar() {
 </script>
 
 <template>
-  <PaginaLayout>
-    <template #barra>
-      <div class="filtros grilla-formulario" role="group" aria-label="Filtros del reporte">
-        <label class="campo-form"
-          >Origen
-          <select v-model="filtros.origen">
-            <option value="">Todos</option>
-            <option value="INTENDENCIA">Intendencia</option>
-            <option value="SUCIVE">SUCIVE</option>
-          </select>
-        </label>
-        <label class="campo-form"
-          >PadTipo
-          <select v-model="filtros.tipoPadron" :disabled="cargandoCatalogos || errorCatalogos">
-            <option value="">Todos</option>
-            <option v-for="tipo in tiposPadron" :key="tipo" :value="tipo">{{ tipo }}</option>
-          </select>
-        </label>
-        <label class="campo-form"
-          >Segmento de mora
-          <select v-model="filtros.segmento" :disabled="cargandoCatalogos || errorCatalogos">
-            <option value="">Todos</option>
-            <option v-for="s in segmentosReporte" :key="s.id" :value="s.id">{{ s.nombre }}</option>
-          </select>
-        </label>
-        <div class="acciones-formulario">
-          <button type="button" class="limpiar boton boton-control" @click="limpiar">
-            Limpiar filtros
-          </button>
-        </div>
+  <PaginaLayout titulo="Deuda">
+    <template v-if="auth.puedeExportar && (datos || esqueleto) && !(error && !cargando)" #acciones>
+      <div class="acciones-reporte">
+        <button type="button" class="boton" :disabled="exportando || !datos" @click="descargar">
+          {{ exportando ? 'Exportando...' : 'Exportar Excel' }}
+        </button>
       </div>
-      <p class="ayuda ayuda-texto">
+    </template>
+    <template #barra>
+      <FiltrosPlegables :activos="filtrosActivos">
+        <div class="filtros grilla-formulario" role="group" aria-label="Filtros del reporte">
+          <label class="campo-form"
+            >Origen
+            <select v-model="filtros.origen">
+              <option value="">Todos</option>
+              <option value="INTENDENCIA">Intendencia</option>
+              <option value="SUCIVE">SUCIVE</option>
+            </select>
+          </label>
+          <label class="campo-form"
+            >PadTipo
+            <select v-model="filtros.tipoPadron" :disabled="cargandoCatalogos || errorCatalogos">
+              <option value="">Todos</option>
+              <option v-for="tipo in tiposPadron" :key="tipo" :value="tipo">{{ tipo }}</option>
+            </select>
+          </label>
+          <label class="campo-form"
+            >Segmento de mora
+            <select v-model="filtros.segmento" :disabled="cargandoCatalogos || errorCatalogos">
+              <option value="">Todos</option>
+              <option v-for="s in segmentosReporte" :key="s.id" :value="s.id">
+                {{ s.nombre }}
+              </option>
+            </select>
+          </label>
+          <div class="acciones-formulario">
+            <button type="button" class="limpiar boton" @click="limpiar">Limpiar filtros</button>
+          </div>
+        </div>
+      </FiltrosPlegables>
+      <p class="ayuda">
         Deuda pendiente de la base local: todas las deudas no canceladas con saldo positivo. Los
         filtros se combinan entre sí y se aplican a toda la cartera.
         <RouterLink to="/cartera" class="enlace-cartera">Ir a cartera</RouterLink>
       </p>
-      <p v-if="errorCatalogos" role="alert" class="ayuda ayuda-texto">
+      <p v-if="errorCatalogos" role="alert" class="ayuda">
         {{ errorCargaCatalogos }}
         <button type="button" class="boton" @click="cargarCatalogos">Reintentar filtros</button>
       </p>
     </template>
 
     <template v-if="(datos || esqueleto) && !(error && !cargando)" #totales>
-      <div class="acciones-reporte" :aria-busy="!datos || undefined">
+      <div class="generado" :aria-busy="!datos || undefined">
         <span v-if="datos">Reporte generado: {{ fechaGeneracion }}</span
         ><SkeletonBloque v-else ancho="14em" />
-        <button
-          v-if="auth.puedeExportar"
-          type="button"
-          class="boton"
-          :disabled="exportando || !datos"
-          @click="descargar"
-        >
-          {{ exportando ? 'Exportando...' : 'Exportar Excel' }}
-        </button>
       </div>
-      <p v-if="errorExportacion" role="alert" class="error-exportacion">{{ errorExportacion }}</p>
+      <p v-if="errorExportacion" role="alert" class="alerta">{{ errorExportacion }}</p>
     </template>
 
     <AvisoCarga :activo="cargando" texto="Calculando reporte" />
-    <div v-if="error && !cargando" role="alert" class="mensaje-reporte">
+    <div v-if="error && !cargando" role="alert" class="mensaje-reporte alerta">
       <p>{{ error }}</p>
       <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <!-- Mientras carga se dibuja la misma estructura con bloques en lugar de los valores -->
     <template v-else-if="datos || esqueleto">
       <div class="indicadores" aria-live="polite" aria-atomic="true">
-        <article v-for="indicador in indicadores" :key="indicador.titulo" class="panel indicador">
-          <div class="encabezado-indicador">
-            <span>{{ indicador.titulo }}</span>
-          </div>
-          <strong
+        <div v-for="indicador in indicadores" :key="indicador.titulo">
+          <p class="indicador-nombre">{{ indicador.titulo }}</p>
+          <strong class="indicador-valor"
             ><template v-if="datos">{{ indicador.valor }}</template
             ><SkeletonBloque v-else ancho="60%"
           /></strong>
-          <p>{{ indicador.nota }}</p>
-        </article>
+          <p class="ayuda">{{ indicador.nota }}</p>
+        </div>
       </div>
-      <p v-if="datos && padrones === 0" class="sin-datos" role="status">
+      <p v-if="datos && padrones === 0" class="sin-datos nota" role="status">
         No hay deuda pendiente para esta combinación de filtros.
       </p>
 
@@ -341,54 +346,69 @@ function limpiar() {
         </div>
       </div>
 
-      <section class="panel desglose" aria-labelledby="desglose-titulo">
+      <section class="desglose" aria-labelledby="desglose-titulo">
         <header>
           <h2 id="desglose-titulo">Resumen por origen y PadTipo</h2>
           <p>Totales de todas las deudas que cumplen los filtros</p>
         </header>
-        <div class="tabla-contenedor tabla-contenedor-datos">
-          <table class="tabla-datos tabla-a-ras">
-            <thead>
-              <tr>
-                <th scope="col">Origen</th>
-                <th scope="col">PadTipo</th>
-                <th scope="col" class="numero">Contribuyentes</th>
-                <th scope="col" class="numero">Padrones</th>
-                <th scope="col" class="numero">Deuda pendiente</th>
-                <th scope="col" class="numero">% del total</th>
+        <div class="tabla-contenedor-datos" role="group" aria-label="Resumen de deuda" tabindex="0">
+          <table role="table" class="tabla-datos tabla-apilable">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Origen</th>
+                <th role="columnheader" scope="col">PadTipo</th>
+                <th role="columnheader" scope="col" class="numero">Contribuyentes</th>
+                <th role="columnheader" scope="col" class="numero">Padrones</th>
+                <th role="columnheader" scope="col" class="numero">Deuda pendiente</th>
+                <th role="columnheader" scope="col" class="numero">% del total</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               <SkeletonFilas
                 v-if="!datos"
                 :columnas="6"
                 :filas="6"
                 :derecha="[2, 3, 4, 5]"
                 :anchos="['6em', '4em', '3em', '3em', '8em', '3em']"
-                relleno-extremos="var(--pagina-margen)"
               />
-              <tr v-for="fila in resumen" :key="fila.clave">
-                <td>{{ fila.origen }}</td>
-                <td>{{ fila.tipo }}</td>
-                <td class="numero">{{ formatoNumero(fila.personas) }}</td>
-                <td class="numero">{{ formatoNumero(fila.cantidad) }}</td>
-                <td class="numero monto">{{ importe(fila.importe) }}</td>
-                <td class="numero">{{ porcentajeTexto(fila.importe) }}</td>
+              <tr role="row" v-for="fila in resumen" :key="fila.clave">
+                <td data-etiqueta="Origen" role="cell">{{ fila.origen }}</td>
+                <td data-etiqueta="PadTipo" role="cell">{{ fila.tipo }}</td>
+                <td data-etiqueta="Contribuyentes" role="cell" class="numero">
+                  {{ formatoNumero(fila.personas) }}
+                </td>
+                <td data-etiqueta="Padrones" role="cell" class="numero">
+                  {{ formatoNumero(fila.cantidad) }}
+                </td>
+                <td data-etiqueta="Deuda pendiente" role="cell" class="numero monto">
+                  {{ importe(fila.importe) }}
+                </td>
+                <td data-etiqueta="% del total" role="cell" class="numero">
+                  {{ porcentajeTexto(fila.importe) }}
+                </td>
               </tr>
-              <tr v-if="datos && !resumen.length">
-                <td colspan="6" class="vacio">Sin resultados para esta combinación.</td>
+              <tr role="row" v-if="datos && !resumen.length">
+                <td role="cell" colspan="6" class="vacio">Sin resultados para esta combinación.</td>
               </tr>
             </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" colspan="2">Total de la selección</th>
+            <tfoot role="rowgroup">
+              <tr role="row">
+                <th role="rowheader" scope="row" colspan="2">Total de la selección</th>
                 <template v-if="datos"
-                  ><td class="numero">{{ formatoNumero(personas) }}</td>
-                  <td class="numero">{{ formatoNumero(padrones) }}</td>
-                  <td class="numero monto">{{ importe(total) }}</td>
-                  <td class="numero">{{ total ? '100 %' : '0 %' }}</td></template
+                  ><td data-etiqueta="Contribuyentes" role="cell" class="numero">
+                    {{ formatoNumero(personas) }}
+                  </td>
+                  <td data-etiqueta="Padrones" role="cell" class="numero">
+                    {{ formatoNumero(padrones) }}
+                  </td>
+                  <td data-etiqueta="Deuda pendiente" role="cell" class="numero monto">
+                    {{ importe(total) }}
+                  </td>
+                  <td data-etiqueta="% del total" role="cell" class="numero">
+                    {{ total ? '100 %' : '0 %' }}
+                  </td></template
                 ><template v-else
-                  ><td v-for="n in 4" :key="n" class="numero">
+                  ><td role="cell" v-for="n in 4" :key="n" class="numero">
                     <SkeletonBloque ancho="5em" class="derecha" /></td
                 ></template>
               </tr>
@@ -410,161 +430,89 @@ function limpiar() {
 </template>
 
 <style scoped>
-.ayuda {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
+.generado {
+  min-height: 18px;
 }
 .enlace-cartera {
   color: var(--color-primary);
   font-weight: 500;
-  white-space: nowrap;
 }
 .enlace-cartera:hover {
   text-decoration: underline;
 }
-.acciones-reporte {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.error-exportacion {
-  flex-basis: 100%;
-  color: var(--color-tardia);
-}
-.mensaje-reporte {
-  display: grid;
-  justify-items: start;
-  gap: var(--spacing-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--texto-base);
-}
-select:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
 
-/* Indicadores */
-.indicadores {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-md);
-}
-.indicador {
-  padding: 20px var(--pagina-margen);
-}
-.encabezado-indicador {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--texto-base);
-  color: var(--color-text-secondary);
-}
-.indicador > strong {
-  display: block;
-  margin: 10px 0 6px;
-  color: var(--color-primary);
-  font-size: clamp(21px, 2.2vw, 28px);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.5px;
-}
-.indicador p {
-  font-size: var(--texto-xs);
-  color: var(--color-text-secondary);
-}
-
-/* Distribuciones: mora y origen apiladas junto a PadTipo, con la misma altura total.
-   En tablet PadTipo pasa abajo a todo el ancho y en celular queda una sola columna. */
+/* Mora y origen apiladas junto a PadTipo, con la misma altura total. En tablet PadTipo pasa
+   abajo a todo el ancho y en celular queda una sola columna. */
 .distribuciones {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  gap: var(--spacing-md);
+  gap: var(--espacio-16);
 }
 .columna-distribuciones,
 .columna-tipos {
   display: grid;
-  gap: var(--spacing-md);
+  gap: var(--espacio-16);
   min-width: 0;
 }
 .grafico {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding: 20px var(--pagina-margen);
+  padding: var(--espacio-16);
 }
-.grafico header {
-  margin-bottom: 20px;
-}
-.grafico h2 {
-  font-size: var(--titulo-panel);
-  font-weight: 600;
+.grafico header,
+.desglose header {
+  margin-bottom: var(--espacio-16);
 }
 .grafico header p,
-.desglose header p {
-  margin-top: 4px;
+.desglose header p,
+.detalle-barra,
+.nota-tipos,
+.nota-tabla,
+.pie {
   color: var(--color-text-secondary);
-  font-size: var(--texto-base);
+  font-size: var(--texto-sm);
 }
 .series-mora,
-.series-origen {
+.series-origen,
+.esqueleto-tipos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 20px;
-}
-.fila-barra {
-  min-width: 0;
-}
-.rotulo strong {
-  flex-shrink: 0;
+  gap: var(--espacio-16);
 }
 .rotulo,
 .detalle-barra {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-size: var(--texto-sm);
+  gap: var(--espacio-12);
+  font-variant-numeric: tabular-nums;
+}
+.rotulo strong {
+  flex-shrink: 0;
 }
 .rotulo > span {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espacio-8);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 i {
-  display: inline-block;
-  height: 8px;
-  width: 8px;
-  border-radius: 50%;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
 }
 .pista {
   height: 8px;
-  margin: 10px 0 7px;
-  background: var(--color-background);
-  border-radius: 5px;
+  margin-block: var(--espacio-4);
   overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-background);
 }
 .pista > div {
   height: 100%;
-  background: var(--color-primary);
-  border-radius: inherit;
-}
-.detalle-barra {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
-}
-.esqueleto-tipos {
-  display: grid;
-  gap: 20px;
 }
 .esqueleto-anillo {
   width: min(100%, 200px);
@@ -573,58 +521,15 @@ i {
   border: 28px solid var(--color-esqueleto);
   border-radius: 50%;
 }
-.nota-tipos {
-  font-size: var(--texto-xs);
-  color: var(--color-text-secondary);
-  margin-top: 16px;
-}
-
-/* Resumen por origen y PadTipo */
-.desglose {
-  overflow: hidden;
-}
-.desglose header {
-  padding: 20px var(--pagina-margen);
-}
-.desglose h2 {
-  font-size: var(--titulo-panel);
-  font-weight: 600;
-}
-.desglose .tabla-datos > thead > tr > th,
-.desglose .tabla-datos > tbody > tr > td {
-  white-space: nowrap;
+.nota-tipos,
+.nota-tabla {
+  margin-top: var(--espacio-12);
 }
 .derecha {
   margin-inline-start: auto;
 }
 .monto {
   font-weight: 600;
-}
-.desglose tfoot {
-  background: var(--color-surface-secondary);
-}
-.nota-tabla {
-  padding: 12px var(--pagina-margen);
-  color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
-}
-
-.pie {
-  font-size: var(--texto-xs);
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-.sin-datos {
-  padding: 16px;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--texto-base);
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-.vacio {
-  text-align: center;
-  color: var(--color-text-secondary);
 }
 
 @media (max-width: 1023px) {
@@ -636,9 +541,8 @@ i {
   }
 }
 @media (max-width: 599px) {
-  .columna-distribuciones,
-  .indicadores {
-    grid-template-columns: 1fr;
+  .columna-distribuciones {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

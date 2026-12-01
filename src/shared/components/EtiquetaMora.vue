@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Segmento de mora: texto en negrita con el color del segmento, sin fondo. */
+/** Segmento de mora: texto destacado. Solo la mora más grave lleva color. */
 import type { NivelMora } from '@/shared/utils/mora'
 
 defineProps<{ nivel: NivelMora }>()
@@ -11,24 +11,15 @@ defineProps<{ nivel: NivelMora }>()
 
 <style scoped>
 .etiqueta-mora {
-  font-size: var(--texto-base);
+  color: var(--color-text-fuerte);
   font-weight: 600;
   white-space: nowrap;
 }
-
-.temprana {
-  color: var(--color-temprana);
-}
-
-.inicial {
-  color: var(--color-inicial);
-}
-
 .tardia {
-  color: var(--color-tardia);
+  color: var(--color-error);
 }
-
 .sin-segmento {
   color: var(--color-text-secondary);
+  font-weight: 400;
 }
 </style>

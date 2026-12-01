@@ -17,7 +17,6 @@ const vistas = computed(() => [
 </script>
 
 <template>
-  <h1 class="sr-only">Seguimiento de cuentas</h1>
   <nav class="vistas" aria-label="Formas de seguimiento">
     <!-- custom: RouterLink no distingue el enlace actual por los parámetros -->
     <RouterLink
@@ -44,37 +43,26 @@ const vistas = computed(() => [
 .vistas {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md) var(--pagina-margen);
+  gap: 0 var(--espacio-24);
+  padding: 0 var(--pagina-margen);
+  border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--boton-alto);
-  padding: 0 var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  min-height: var(--control-alto);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   color: var(--color-text-secondary);
-  font-size: var(--texto-base);
   font-weight: 500;
 }
-a:hover {
-  border-color: var(--color-primary);
+a:hover,
+a.actual {
+  color: var(--color-primary);
 }
 a.actual {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
   font-weight: 600;
-}
-a:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 599px) {
-  a {
-    min-height: 44px;
-  }
 }
 </style>

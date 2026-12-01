@@ -183,12 +183,7 @@ function alPresionarEnter(evento: KeyboardEvent) {
             <option v-for="tipo in tipos" :key="tipo" :value="tipo">{{ tipo }}</option>
           </select>
         </label>
-        <button
-          type="button"
-          class="boton boton-control buscar-fecha"
-          :disabled="cargando"
-          @click="buscar()"
-        >
+        <button type="button" class="boton buscar-fecha" :disabled="cargando" @click="buscar()">
           {{ cargando ? 'Buscando...' : 'Buscar' }}
         </button>
       </div>
@@ -293,20 +288,18 @@ function alPresionarEnter(evento: KeyboardEvent) {
 .por-fecha {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
   min-width: 0;
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--espacio-16);
 }
 .contenido {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
   width: 100%;
   min-width: 0;
-  padding: var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-secondary);
+  padding-block: var(--espacio-12);
+  border-block: 1px solid var(--color-border);
 }
 .contenido > .grilla-formulario,
 .cuentas {
@@ -322,12 +315,8 @@ function alPresionarEnter(evento: KeyboardEvent) {
   font-size: var(--texto-sm);
 }
 .agregadas {
-  color: var(--color-temprana);
+  color: var(--color-exito);
   font-weight: 600;
-}
-.agregadas:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 .resumen:empty {
   display: none;
@@ -348,19 +337,15 @@ function alPresionarEnter(evento: KeyboardEvent) {
 .cuentas label {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--espacio-12);
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--espacio-8) var(--espacio-12);
   cursor: pointer;
 }
 .cuentas input {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-}
-.cuentas input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 .datos {
   display: grid;
@@ -384,21 +369,18 @@ function alPresionarEnter(evento: KeyboardEvent) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-sm) var(--spacing-md);
+  gap: var(--espacio-8) var(--espacio-16);
 }
 @media (max-width: 599px) {
   .boton {
     min-height: 44px;
-  }
-  .contenido {
-    padding: 12px;
   }
   .cuentas label {
     flex-wrap: wrap;
   }
   .importe {
     width: 100%;
-    padding-left: 30px;
+    padding-left: var(--espacio-32);
   }
 }
 </style>

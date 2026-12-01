@@ -58,6 +58,7 @@ function irAPagina() {
     <div v-if="totalPaginas > 1" class="navegacion">
       <button
         type="button"
+        class="boton"
         :disabled="pagina === 0 || deshabilitado"
         @click="emit('cambiarPagina', pagina - 1)"
       >
@@ -66,6 +67,7 @@ function irAPagina() {
       <span class="actual">Página {{ numero(pagina + 1) }} de {{ numero(totalPaginas) }}</span>
       <button
         type="button"
+        class="boton"
         :disabled="pagina + 1 >= totalPaginas || deshabilitado"
         @click="emit('cambiarPagina', pagina + 1)"
       >
@@ -84,108 +86,33 @@ function irAPagina() {
           :placeholder="String(pagina + 1)"
           :disabled="deshabilitado"
         />
-        <button type="submit" :disabled="deshabilitado || destino === ''">Ir</button>
+        <button type="submit" class="boton" :disabled="deshabilitado || destino === ''">Ir</button>
       </form>
     </div>
   </nav>
 </template>
 
 <style scoped>
-.paginacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px 20px;
-  padding: var(--spacing-md) var(--spacing-lg);
-  font-size: var(--texto-base);
-  color: var(--color-text);
-}
-
+.paginacion,
+.navegacion,
 .tamanio,
 .ir {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-}
-
-.rango {
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.navegacion {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--espacio-8) var(--espacio-12);
 }
-
-.actual {
+.paginacion {
+  justify-content: flex-end;
+  padding: var(--espacio-16) var(--pagina-margen);
   font-variant-numeric: tabular-nums;
 }
-
-select,
-input,
-button {
-  height: 32px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--texto-base);
+.rango {
+  color: var(--color-text-secondary);
 }
-
-/* Campos compactos: mismo borde y foco que el resto, con menos alto */
-select,
-input {
-  min-height: 0;
-  border-color: var(--color-borde-control);
+.ir input {
+  width: 80px;
 }
-
-select {
-  padding: 0 6px;
-}
-
-input {
-  width: 72px;
-  padding: 0 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Botón secundario del sistema */
-button {
-  padding: 0 12px;
-  color: var(--color-primary);
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-
-button:hover:not(:disabled) {
-  border-color: var(--color-primary);
-}
-
-button:disabled,
-select:disabled,
-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-select:focus,
-input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 @media (max-width: 599px) {
   .paginacion {
     justify-content: flex-start;

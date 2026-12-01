@@ -35,7 +35,7 @@ const filtrosActivos = computed(() => {
 <template>
   <form
     v-enfocar
-    class="exportacion-panel"
+    class="exportacion-panel formulario"
     aria-labelledby="titulo-exportacion"
     @submit.prevent="emit('confirmar', formato)"
   >
@@ -47,8 +47,8 @@ const filtrosActivos = computed(() => {
       </li>
     </ul>
     <p v-else>Sin filtros: se exporta toda la cartera.</p>
-    <fieldset :disabled="exportando" class="campos-exportacion">
-      <label>
+    <fieldset :disabled="exportando" class="campos">
+      <label class="campo-form">
         Formato
         <select v-model="formato" aria-label="Formato de exportación">
           <option value="xlsx">Excel (.xlsx)</option>
@@ -63,9 +63,11 @@ const filtrosActivos = computed(() => {
     <p v-else-if="filtros.agruparPor">
       El archivo incluirá el resumen por contribuyente y el detalle de sus deudas.
     </p>
-    <div class="botones-exportacion">
-      <button type="button" :disabled="exportando" @click="emit('cancelar')">Cancelar</button>
-      <button type="submit" class="boton-descargar" :disabled="exportando">
+    <div class="botones">
+      <button type="button" class="boton" :disabled="exportando" @click="emit('cancelar')">
+        Cancelar
+      </button>
+      <button type="submit" class="boton boton-primario" :disabled="exportando">
         {{ exportando ? 'Exportando...' : formato === 'csv' ? 'Descargar CSV' : 'Descargar Excel' }}
       </button>
     </div>
@@ -73,90 +75,12 @@ const filtrosActivos = computed(() => {
 </template>
 
 <style scoped>
-.exportacion-panel {
-  margin: 0 var(--spacing-lg) var(--spacing-md);
-  padding: var(--spacing-lg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-p {
-  margin: 6px 0;
-  font-size: var(--texto-base);
-  color: var(--color-text-secondary);
-}
-.campos-exportacion {
-  display: grid;
-  grid-template-columns: minmax(0, 240px);
-  gap: var(--spacing-md);
-  padding: 0;
-  margin: var(--spacing-md) 0;
-  border: 0;
-}
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: var(--texto-base);
-}
-button {
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 9px 12px;
-}
-select {
-  width: 100%;
-}
-.botones-exportacion {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  margin-top: var(--spacing-md);
-  font-size: var(--texto-base);
-}
 .filtros-activos {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: var(--espacio-4) var(--espacio-16);
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--texto-sm);
-}
-.filtros-activos li {
-  padding: 4px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-background);
-}
-.boton-descargar {
-  color: var(--color-surface);
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 599px) {
-  .campos-exportacion {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

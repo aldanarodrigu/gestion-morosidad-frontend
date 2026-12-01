@@ -26,49 +26,65 @@ function alternar(clave: string) {
 </script>
 
 <template>
-  <div class="tabla-contenedor" :aria-busy="cargando || undefined">
-    <table class="tabla-agrupada" aria-label="Cartera agrupada por documento">
-      <thead>
-        <tr>
-          <th scope="col">Documento</th>
-          <th scope="col">Contribuyente</th>
-          <th scope="col" class="numero">Deudas</th>
-          <th scope="col">Segmento más avanzado</th>
-          <th scope="col" class="numero">Días máx. vencido</th>
-          <th scope="col" class="numero">Deuda total</th>
-          <th scope="col">Detalle</th>
+  <div
+    class="tabla-contenedor-datos"
+    :aria-busy="cargando || undefined"
+    role="group"
+    aria-label="Cartera por contribuyente"
+    tabindex="0"
+  >
+    <table
+      role="table"
+      class="tabla-datos tabla-a-ras tabla-apilable"
+      aria-label="Cartera agrupada por documento"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">Documento</th>
+          <th role="columnheader" scope="col">Contribuyente</th>
+          <th role="columnheader" scope="col" class="numero">Deudas</th>
+          <th role="columnheader" scope="col">Segmento más avanzado</th>
+          <th role="columnheader" scope="col" class="numero">Días máx. vencido</th>
+          <th role="columnheader" scope="col" class="numero">Deuda total</th>
+          <th role="columnheader" scope="col">Detalle</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         <SkeletonFilas
           v-if="esqueleto"
           :columnas="7"
           :filas="filasEsqueleto"
-          relleno-extremos="var(--spacing-lg)"
+          relleno-extremos="var(--espacio-24)"
           :derecha="[2, 4, 5]"
           :anchos="['7em', '12em', '2em', '8em', '3em', '7em', '6em']"
         />
         <template v-else>
           <template v-for="(grupo, indice) in grupos" :key="grupo.clave">
-            <tr class="grupo">
-              <td class="documento">{{ grupo.documento || 'Sin documento' }}</td>
-              <td class="nombres">
+            <tr role="row" class="grupo">
+              <td data-etiqueta="Documento" role="cell" class="documento">
+                {{ grupo.documento || 'Sin documento' }}
+              </td>
+              <td data-etiqueta="Contribuyente" role="cell" class="nombres">
                 <p v-for="nombre in grupo.nombres" :key="nombre">{{ nombre }}</p>
               </td>
-              <td class="numero">{{ formatoNumero(grupo.deudas.length) }}</td>
-              <td>
+              <td data-etiqueta="Deudas" role="cell" class="numero">
+                {{ formatoNumero(grupo.deudas.length) }}
+              </td>
+              <td data-etiqueta="Segmento más avanzado" role="cell">
                 <EtiquetaMora :nivel="nivelMoraPorOrden(grupo.segmentoMora?.orden)">
                   {{ grupo.segmentoMora?.nombre || 'Sin segmento' }}
                 </EtiquetaMora>
               </td>
-              <td class="numero">
+              <td data-etiqueta="Días máx. vencido" role="cell" class="numero">
                 {{ grupo.diasAtrasoMaximos == null ? '—' : formatoNumero(grupo.diasAtrasoMaximos) }}
               </td>
-              <td class="numero importe">{{ formatoImporte(grupo.importeTotal) }}</td>
-              <td>
+              <td data-etiqueta="Deuda total" role="cell" class="numero importe">
+                {{ formatoImporte(grupo.importeTotal) }}
+              </td>
+              <td role="cell">
                 <button
                   type="button"
-                  class="ver-deudas"
+                  class="ver-deudas enlace"
                   :aria-expanded="abiertos.has(grupo.clave)"
                   :aria-controls="`grupo-deudas-${indice}`"
                   :aria-label="`${abiertos.has(grupo.clave) ? 'Ocultar' : 'Ver'} deudas de ${grupo.nombres.join(', ')} (${grupo.documento || 'sin documento'})`"
@@ -76,7 +92,6 @@ function alternar(clave: string) {
                 >
                   <component
                     :is="abiertos.has(grupo.clave) ? ChevronDownIcon : ChevronRightIcon"
-                    class="icono"
                     aria-hidden="true"
                   />
                   {{ abiertos.has(grupo.clave) ? 'Ocultar' : 'Ver deudas' }}
@@ -84,19 +99,20 @@ function alternar(clave: string) {
               </td>
             </tr>
             <tr
+              role="row"
               v-if="abiertos.has(grupo.clave)"
               :id="`grupo-deudas-${indice}`"
-              class="detalle-grupo"
+              class="detalle-grupo fila-detalle"
             >
-              <td colspan="7">
+              <td role="cell" colspan="7">
                 <p class="ayuda">Seleccioná una deuda para consultar o registrar sus gestiones.</p>
                 <CarteraTable :cartera="grupo.deudas" />
               </td>
             </tr>
           </template>
         </template>
-        <tr v-if="!grupos.length && !cargando">
-          <td colspan="7" class="vacio">No hay registros para mostrar.</td>
+        <tr role="row" v-if="!grupos.length && !cargando">
+          <td role="cell" colspan="7" class="vacio">No hay registros para mostrar.</td>
         </tr>
       </tbody>
     </table>
@@ -104,99 +120,20 @@ function alternar(clave: string) {
 </template>
 
 <style scoped>
-.tabla-contenedor {
-  width: 100%;
-  overflow-x: auto;
-}
-.tabla-agrupada {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--texto-base);
-  --esqueleto-celda-padding: 12px 16px;
-}
-th,
-td {
-  padding: 12px 16px;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--color-border);
-}
-th {
-  padding-block: 10px;
-  color: var(--color-text-secondary);
-  background: var(--color-background);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* Primera y última columna alineadas con el resto de la pantalla */
-.grupo > td:first-child,
-thead th:first-child {
-  padding-left: var(--spacing-lg);
-}
-.grupo > td:last-child,
-thead th:last-child {
-  padding-right: var(--spacing-lg);
-}
-.grupo {
-  background: var(--color-surface);
-  transition: background-color 0.15s ease;
-}
-.grupo:hover {
-  background: var(--color-surface-secondary);
-}
 .documento {
-  color: var(--color-primary);
-  font-weight: 600;
   white-space: nowrap;
 }
 .nombres {
   min-width: 200px;
   font-weight: 500;
 }
-.numero {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .importe {
   font-weight: 600;
 }
 .ver-deudas {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--color-primary);
   white-space: nowrap;
-  font-size: var(--texto-sm);
 }
-.ver-deudas:hover {
-  text-decoration: underline;
-}
-.ver-deudas:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-.icono {
-  width: 16px;
-  height: 16px;
-}
-.detalle-grupo > td {
-  padding: var(--spacing-md) var(--spacing-lg);
-  background: var(--color-background);
-}
-.ayuda {
-  margin-bottom: var(--spacing-sm);
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
-}
-.vacio {
-  padding: 40px;
-  text-align: center;
-  color: var(--color-text-secondary);
+.detalle-grupo .ayuda {
+  margin-bottom: var(--espacio-8);
 }
 </style>

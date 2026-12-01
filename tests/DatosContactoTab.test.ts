@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import DatosContactoTab from '../src/modules/contribuyentes/components/DatosContactoTab.vue'
+import { enlaceContacto } from '../src/modules/contribuyentes/utils/contacto'
 import * as api from '../src/modules/contribuyentes/services/contactoService'
 import type { Contacto } from '../src/modules/contribuyentes/services/contactoService'
 vi.mock('../src/modules/contribuyentes/services/contactoService')
@@ -33,7 +34,34 @@ async function nuevo(w: ReturnType<typeof montar>) {
   await w.get('#contacto-valor').setValue(' 099123456 ')
   await w.get('#contacto-origen').setValue(' Llamada ')
 }
+describe('enlaces de contacto', () => {
+  const enlace = (tipoContacto: Contacto['tipoContacto'], valor: string) =>
+    enlaceContacto({ ...contacto, tipoContacto, valor })
+  it('arma el enlace solo si es claramente un teléfono o un correo', () => {
+    expect(enlace('TELEFONO', ' 099 123-456 ')).toBe('tel:099123456')
+    expect(enlace('TELEFONO', '+598 (99) 123 456')).toBe('tel:+59899123456')
+    expect(enlace('EMAIL', 'ana@example.test')).toBe('mailto:ana@example.test')
+  })
+  it.each(['4342 1234 int 5', '099123456 / 43421234', '099 123 456 099 234 567', '123', 'no tiene'])(
+    'no arma un número equivocado con «%s»', (valor) => expect(enlace('TELEFONO', valor)).toBeUndefined(),
+  )
+  it.each(['ana@example.test?bcc=otro@example.test', 'ana@example.test,otro@example.test', 'javascript:alert(1)'])(
+    'no acepta parámetros ni otros destinos: «%s»', (valor) => expect(enlace('EMAIL', valor)).toBeUndefined(),
+  )
+  it('un domicilio no lleva enlace', () => expect(enlace('DOMICILIO', '1234567')).toBeUndefined())
+})
+
 describe('datos de contacto', () => {
+  it('informa la lista al cargar y al guardar, para actualizar el encabezado', async () => {
+    const w = montar()
+    await flushPromises()
+    await nuevo(w)
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    const listas = w.emitted('actualizados')!.map(([lista]) => (lista as Contacto[]).map((c) => c.valor))
+    expect(listas).toEqual([['ana@example.test'], ['ana@example.test', '099123456']])
+    w.unmount()
+  })
   it('distingue contactos del mismo CM al cambiar de origen y guarda en SUCIVE', async () => {
     const w = montar()
     await flushPromises()
@@ -79,7 +107,7 @@ describe('datos de contacto', () => {
       esDeContribuyente: false,
     })
     expect(w.text()).toContain('099123456')
-    expect(w.text()).toContain('Origen: Llamada')
+    expect(w.text()).toContain('Fuente: Llamada')
     expect(w.text()).toContain('Contacto de un tercero')
     expect(w.find('form').exists()).toBe(false)
     w.unmount()

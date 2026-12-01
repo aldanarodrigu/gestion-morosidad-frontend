@@ -11,7 +11,7 @@ interface DeudaTipo {
 }
 const props = defineProps<{ tipos: DeudaTipo[]; total: number; colores: string[] }>()
 
-const COLOR_OTROS = 'var(--color-text-light)'
+const COLOR_OTROS = 'var(--color-grafico-neutro)'
 const OTROS = 'otros'
 const RADIO = 40
 const SEPARACION = 0.5 // % de la circunferencia
@@ -121,7 +121,7 @@ const activa = computed(() => porciones.value.find((p) => p.clave === claveActiv
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  gap: 20px;
+  gap: var(--espacio-16);
 }
 .anillo {
   position: relative;
@@ -152,31 +152,31 @@ svg {
   pointer-events: none;
 }
 .centro strong {
-  font-size: 20px;
+  font-size: var(--texto-titulo);
 }
 .centro span {
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .tipos {
   display: grid;
-  gap: 12px;
+  gap: var(--espacio-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .fila-tipo {
   display: flex;
-  gap: 8px;
+  gap: var(--espacio-8);
   min-width: 0;
 }
 .fila-tipo i {
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  margin-top: 5px;
+  margin-top: var(--espacio-4);
   border-radius: 50%;
 }
 .datos-tipo {
@@ -186,7 +186,7 @@ svg {
 .linea {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--espacio-12);
   font-size: var(--texto-sm);
 }
 .nombre {
@@ -199,19 +199,19 @@ svg {
 .detalle {
   margin-top: 2px;
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 @container (min-width: 520px) {
   .contenido {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: center;
-    gap: var(--spacing-xl);
+    gap: var(--espacio-32);
   }
   .anillo {
     width: min(100%, 300px);
   }
   .tipos {
-    gap: 18px;
+    gap: var(--espacio-16);
   }
 }
 @container (min-width: 680px) {
@@ -220,7 +220,7 @@ svg {
   }
   .lista-larga .tipos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--spacing-lg);
+    column-gap: var(--espacio-24);
   }
 }
 @media (prefers-reduced-motion: reduce) {

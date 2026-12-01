@@ -4,10 +4,10 @@ import { computed } from 'vue'
 const props = defineProps<{ cuentas: { antes: number; despues: number }[] }>()
 const categorias = computed(() => {
   const resultado = [
-    { nombre: 'Saldo aumentó', cantidad: 0, color: 'var(--color-tardia)' },
+    { nombre: 'Saldo aumentó', cantidad: 0, color: 'var(--color-error)' },
     { nombre: 'Saldo disminuyó, con deuda', cantidad: 0, color: 'var(--color-primary)' },
-    { nombre: 'Quedaron sin deuda pendiente', cantidad: 0, color: 'var(--color-temprana)' },
-    { nombre: 'Saldo sin cambios', cantidad: 0, color: 'var(--color-text-light)' },
+    { nombre: 'Quedaron sin deuda pendiente', cantidad: 0, color: 'var(--color-serie-clara)' },
+    { nombre: 'Saldo sin cambios', cantidad: 0, color: 'var(--color-grafico-neutro)' },
   ]
   for (const c of props.cuentas) {
     const indice = c.despues > c.antes ? 0 : c.despues < c.antes ? (c.despues === 0 ? 2 : 1) : 3
@@ -50,30 +50,27 @@ const textoPorcentaje = (n: number) => formatoPorcentaje(porcentaje(n))
 <style scoped>
 .resumen-cambios {
   margin: 0;
-  padding: 20px var(--pagina-margen);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  padding-top: var(--espacio-16);
+  border-top: 1px solid var(--color-border);
 }
 figcaption {
   display: flex;
   justify-content: space-between;
   align-items: start;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 22px;
+  gap: var(--espacio-12);
+  margin-bottom: var(--espacio-24);
 }
 h2 {
-  font-size: var(--titulo-panel);
+  font-size: var(--texto-seccion);
 }
 figcaption p {
-  margin-top: 5px;
+  margin-top: var(--espacio-4);
   font-size: var(--texto-sm);
   color: var(--color-text-secondary);
 }
 .total-cuentas {
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -82,12 +79,12 @@ figcaption p {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 17px;
+  gap: var(--espacio-16);
 }
 .categoria {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr) 35px 60px;
-  gap: 16px;
+  gap: var(--espacio-16);
   align-items: center;
 }
 .nombre-categoria {
@@ -96,7 +93,7 @@ figcaption p {
 .pista {
   height: 8px;
   background: var(--color-background);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .barra {
@@ -105,27 +102,20 @@ figcaption p {
 }
 .cantidad-categoria {
   text-align: right;
-  font-size: 14px;
+  font-size: var(--texto-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .porcentaje-categoria {
   text-align: right;
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
   font-variant-numeric: tabular-nums;
 }
-.vacio {
-  font-size: var(--texto-sm);
-  color: var(--color-text-secondary);
-}
 @media (max-width: 599px) {
-  .resumen-cambios {
-    padding: 16px;
-  }
   .categoria {
     grid-template-columns: minmax(0, 1fr) 35px 55px;
-    gap: 8px;
+    gap: var(--espacio-8);
   }
   .nombre-categoria {
     grid-column: 1 / -1;

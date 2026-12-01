@@ -211,7 +211,7 @@ const estadoBusqueda = computed(() => {
         </div>
         <button
           type="button"
-          class="boton boton-control"
+          class="boton"
           :disabled="validandoCm || !buscado || completa"
           @click="agregarExacto"
         >
@@ -299,7 +299,7 @@ const estadoBusqueda = computed(() => {
 <style scoped>
 .selector {
   display: grid;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
   min-width: 0;
 }
 .buscador {
@@ -309,7 +309,7 @@ const estadoBusqueda = computed(() => {
   display: grid;
   grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr) auto;
   align-items: end;
-  gap: var(--spacing-sm) var(--spacing-md);
+  gap: var(--espacio-8) var(--espacio-16);
 }
 .desplegable {
   position: absolute;
@@ -320,7 +320,7 @@ const estadoBusqueda = computed(() => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--sombra-flotante);
 }
 .desplegable ul,
 .seleccion {
@@ -335,8 +335,8 @@ const estadoBusqueda = computed(() => {
 .mensaje {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
+  gap: var(--espacio-8);
+  padding: var(--espacio-16);
   color: var(--color-text-secondary);
   font-size: var(--texto-base);
 }
@@ -344,9 +344,9 @@ const estadoBusqueda = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-md);
+  gap: var(--espacio-16);
   min-height: 44px;
-  padding: 8px var(--spacing-md);
+  padding: var(--espacio-8) var(--espacio-16);
   cursor: pointer;
 }
 .opcion + .opcion {
@@ -391,16 +391,16 @@ const estadoBusqueda = computed(() => {
 .seleccion {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
   max-height: 260px;
   overflow-y: auto;
 }
 .seleccion li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--espacio-4);
   max-width: 100%;
-  padding: 4px 4px 4px 10px;
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-4) var(--espacio-12);
   border-radius: var(--radius-sm);
   background: var(--color-primary-light);
   font-size: var(--texto-sm);
@@ -409,7 +409,7 @@ const estadoBusqueda = computed(() => {
 .seleccion small {
   display: block;
   color: var(--color-text-fuerte);
-  font-size: var(--texto-xs);
+  font-size: var(--texto-sm);
 }
 .quitar {
   display: grid;
@@ -434,11 +434,6 @@ const estadoBusqueda = computed(() => {
   width: 16px;
   height: 16px;
 }
-/* Con error el borde no cambia al enfocar: el contorno deja ver el foco */
-.campo-cuenta:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-}
 @media (pointer: coarse), (max-width: 599px) {
   .quitar {
     width: 44px;
@@ -455,7 +450,7 @@ const estadoBusqueda = computed(() => {
   /* En celular la lista empuja el contenido: no queda tapada por el teclado ni por otros campos */
   .desplegable {
     position: static;
-    margin-top: 4px;
+    margin-top: var(--espacio-4);
   }
 }
 </style>

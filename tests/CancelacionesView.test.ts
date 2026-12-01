@@ -41,7 +41,7 @@ it('lista cobros locales y consulta las cuotas solo al expandir la fila', async 
   expect(vista.get('tbody').text()).toContain('425,75')
   expect(obtenerFacturasCanceladas).not.toHaveBeenCalled()
 
-  await vista.get('button[aria-expanded]').trigger('click')
+  await vista.get('tbody .enlace').trigger('click')
   await flushPromises()
   expect(obtenerFacturasCanceladas).toHaveBeenCalledExactlyOnceWith(4, expect.any(AbortSignal))
   expect(vista.text()).toContain('Cuota 2 / 6')
@@ -56,11 +56,11 @@ it('abre un panel de exportación independiente del listado para Analista', asyn
   auth.user = { id: 1, username: 'usuario', roles: ['ADMINISTRADOR'] }
   const vista = mount(CancelacionesView)
   await flushPromises()
-  expect(vista.findAll('.filtros button').map(boton => boton.text())).not.toContain('Exportar')
+  expect(vista.findAll('button').map(boton => boton.text())).not.toContain('Exportar')
 
   auth.user.roles.push('ANALISTA')
   await flushPromises()
-  const abrir = vista.findAll('.filtros button').find(boton => boton.text() === 'Exportar')!
+  const abrir = vista.findAll('button').find(boton => boton.text() === 'Exportar')!
   await vista.get('.filtros select').setValue('INTENDENCIA')
   await vista.get('form.filtros-form').trigger('submit')
   await flushPromises()
@@ -107,7 +107,7 @@ it('permite limpiar los filtros del panel, cancelar y volver a abrir con valores
   useAuthStore().user = { id: 1, username: 'analista', roles: ['ANALISTA'] }
   const vista = mount(CancelacionesView)
   await flushPromises()
-  const abrir = vista.findAll('.filtros button').find(boton => boton.text() === 'Exportar')!
+  const abrir = vista.findAll('button').find(boton => boton.text() === 'Exportar')!
   await abrir.trigger('click')
   await flushPromises()
   const panel = vista.get('form.exportacion-panel')

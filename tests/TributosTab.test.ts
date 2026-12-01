@@ -119,7 +119,7 @@ describe('catalogo de tributos', () => {
     const w = mount(TributosTab)
     await flushPromises()
     await w.findAll('.eliminar')[0]!.trigger('click')
-    await w.get('dialog .secundario').trigger('click')
+    await w.get('dialog .boton:not(.boton-primario)').trigger('click')
     expect(api.eliminarTributo).not.toHaveBeenCalled()
     expect(w.findAll('tbody tr')).toHaveLength(2)
     w.unmount()

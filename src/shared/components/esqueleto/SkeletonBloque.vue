@@ -33,7 +33,7 @@ withDefaults(
   /* width explícito: si el contexto convierte el bloque en flex, el relleno no colapsa */
   width: 100%;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(
     90deg,
     var(--color-esqueleto) 0%,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mensajeDeError, useConsulta } from '@/shared/composables/useConsulta'
+import { useConsulta } from '@/shared/composables/useConsulta'
 import PaginacionTabla from '@/shared/components/PaginacionTabla.vue'
 import { fecha, origen as nombreOrigen } from '@/shared/utils/formato'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
@@ -58,21 +58,21 @@ function monto(m: MontoUnidad) {
 <template>
   <section class="facturas-panel" :aria-label="`Facturas del padrón ${numeroPadron}`">
     <header>
-      <h3>
+      <component :is="cancelacionId === undefined ? 'h3' : 'h2'" class="titulo">
         {{ cancelacionId === undefined ? 'Facturas' : 'Facturas canceladas' }} del padrón
         {{ numeroPadron }}
-      </h3>
+      </component>
       <p>{{ nombreOrigen(origen) }} · CM {{ cm }} · Datos consultados en el momento</p>
     </header>
     <div v-if="cancelacionId === undefined" class="filtros-facturas">
-      <label
+      <label class="campo-form"
         >Estado<select v-model="filtros.estado">
           <option value="">Todos los estados</option>
           <option value="PENDIENTE">Pendientes</option>
           <option value="CANCELADA">Canceladas (pagadas)</option>
         </select></label
       >
-      <label
+      <label class="campo-form"
         >Vencimiento<select v-model="filtros.vencida">
           <option value="">Todos los vencimientos</option>
           <option value="true">Pendientes vencidas</option>
@@ -88,7 +88,7 @@ function monto(m: MontoUnidad) {
     <template v-if="esqueleto">
       <p class="cantidad" aria-hidden="true"><SkeletonBloque ancho="16em" /></p>
       <div class="tabla-facturas" aria-hidden="true">
-        <table>
+        <table class="tabla-datos">
           <thead>
             <tr>
               <th scope="col">Factura</th>
@@ -111,69 +111,85 @@ function monto(m: MontoUnidad) {
       </div>
     </template>
     <template v-else-if="cargando" />
-    <div v-else-if="error" role="alert" class="mensaje">
+    <div v-else-if="error" role="alert" class="alerta">
       <p>{{ error }}</p>
-      <button type="button" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <template v-else>
       <p class="cantidad">
         {{ facturas.length }} {{ facturas.length === 1 ? 'factura' : 'facturas' }} · Todas las filas
         de la consulta
       </p>
-      <p v-if="!facturas.length" class="mensaje">No hay facturas para estos filtros.</p>
-      <div v-else class="tabla-facturas">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Factura</th>
-              <th scope="col">Tributo</th>
-              <th scope="col">Año / cuota</th>
-              <th scope="col">Importe / moneda</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Vencimiento</th>
+      <p v-if="!facturas.length" class="vacio">No hay facturas para estos filtros.</p>
+      <div v-else class="tabla-facturas" role="region" aria-label="Lista de facturas" tabindex="0">
+        <table
+          role="table"
+          :aria-label="`Facturas del padrón ${numeroPadron}`"
+          class="tabla-datos tabla-apilable"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Factura</th>
+              <th scope="col" role="columnheader">Tributo</th>
+              <th scope="col" role="columnheader">Año / cuota</th>
+              <th scope="col" role="columnheader">Importe / moneda</th>
+              <th scope="col" role="columnheader">Estado</th>
+              <th scope="col" role="columnheader">Vencimiento</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="(f, indice) in visibles" :key="`${f.factura_id}-${indice}`">
-              <td>
-                {{ f.factura_id
-                }}<small v-if="f.convenio_cm != null">Convenio CM {{ f.convenio_cm }}</small>
+          <tbody role="rowgroup">
+            <tr role="row" v-for="(f, indice) in visibles" :key="`${f.factura_id}-${indice}`">
+              <td role="cell" data-etiqueta="Factura">
+                <div>
+                  {{ f.factura_id
+                  }}<small v-if="f.convenio_cm != null">Convenio CM {{ f.convenio_cm }}</small>
+                </div>
               </td>
-              <td>
-                {{ f.tributo || 'Sin tributo informado'
-                }}<small v-if="f.periodo_desde || f.periodo_hasta"
-                  >Período: {{ fecha(f.periodo_desde) }} – {{ fecha(f.periodo_hasta) }}</small
-                >
+              <td role="cell" data-etiqueta="Tributo">
+                <div>
+                  {{ f.tributo || 'Sin tributo informado'
+                  }}<small v-if="f.periodo_desde || f.periodo_hasta"
+                    >Período: {{ fecha(f.periodo_desde) }} – {{ fecha(f.periodo_hasta) }}</small
+                  >
+                </div>
               </td>
-              <td>
-                {{ f.anio ?? '—'
-                }}<small>Cuota {{ f.cuota ?? '—' }} / {{ f.total_cuotas ?? '—' }}</small>
+              <td role="cell" data-etiqueta="Año / cuota">
+                <div>
+                  {{ f.anio ?? '—'
+                  }}<small>Cuota {{ f.cuota ?? '—' }} / {{ f.total_cuotas ?? '—' }}</small>
+                </div>
               </td>
-              <td class="monto">
-                <template v-if="f.montos_por_unidad?.length"
-                  ><span v-for="(m, i) in f.montos_por_unidad" :key="i" class="unidad">{{
-                    monto(m)
-                  }}</span></template
-                ><template v-else>{{ monto(f) }}</template>
+              <td role="cell" data-etiqueta="Importe" class="monto">
+                <div>
+                  <template v-if="f.montos_por_unidad?.length"
+                    ><span v-for="(m, i) in f.montos_por_unidad" :key="i" class="unidad">{{
+                      monto(m)
+                    }}</span></template
+                  ><template v-else>{{ monto(f) }}</template>
+                </div>
               </td>
-              <td>
-                {{
-                  f.estado === 'CANCELADA'
-                    ? 'Cancelada'
-                    : f.estado === 'PENDIENTE'
-                      ? 'Pendiente'
-                      : f.estado || 'Sin informar'
-                }}
+              <td role="cell" data-etiqueta="Estado">
+                <div>
+                  {{
+                    f.estado === 'CANCELADA'
+                      ? 'Cancelada'
+                      : f.estado === 'PENDIENTE'
+                        ? 'Pendiente'
+                        : f.estado || 'Sin informar'
+                  }}
+                </div>
               </td>
-              <td>
-                {{ fecha(f.fecha_vencimiento)
-                }}<small>{{
-                  f.vencida === true
-                    ? 'Vencida'
-                    : f.vencida === false
-                      ? 'No vencida / pagada'
-                      : 'Vencimiento sin determinar'
-                }}</small>
+              <td role="cell" data-etiqueta="Vencimiento">
+                <div>
+                  {{ fecha(f.fecha_vencimiento)
+                  }}<small>{{
+                    f.vencida === true
+                      ? 'Vencida'
+                      : f.vencida === false
+                        ? 'No vencida / pagada'
+                        : 'Vencimiento sin determinar'
+                  }}</small>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -191,11 +207,11 @@ function monto(m: MontoUnidad) {
         @cambiar-pagina="pagina = $event"
       />
     </template>
-    <p v-if="cancelacionId !== undefined" class="nota">
+    <p v-if="cancelacionId !== undefined" class="ayuda">
       Facturas del CM que la fuente informa como canceladas al momento de la consulta. No hay una
       asociación con el número de cobro seleccionado.
     </p>
-    <p v-else class="nota">
+    <p v-else class="ayuda">
       El detalle puede incluir facturas pagadas, aún no vencidas y de convenios. Sus importes no
       reemplazan el saldo de cartera. Las monedas y unidades se muestran por separado.
     </p>
@@ -204,100 +220,40 @@ function monto(m: MontoUnidad) {
 
 <style scoped>
 .facturas-panel {
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  white-space: normal;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-12);
 }
-h3 {
-  font-size: 14px;
+.titulo {
+  font-size: var(--texto-base);
 }
 header p,
-.cantidad,
-.nota {
-  font-size: var(--texto-xs);
+.cantidad {
   color: var(--color-text-secondary);
-  margin-top: 6px;
+  font-size: var(--texto-sm);
 }
 .filtros-facturas {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 16px;
-  margin: 18px 0;
-}
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-}
-button {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
+  gap: var(--espacio-12) var(--espacio-16);
 }
 .check-convenios {
-  flex-direction: row;
+  display: flex;
   align-items: center;
-  padding-bottom: 8px;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  gap: var(--espacio-8);
+  min-height: var(--control-alto);
 }
 .tabla-facturas {
   overflow-x: auto;
-  margin-top: 12px;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--texto-sm);
-  --esqueleto-celda-padding: 12px;
-}
-th,
-td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
-}
-th {
-  background: var(--color-background);
-  font-size: var(--texto-xs);
-  color: var(--color-text-secondary);
-}
-small {
-  display: block;
-  margin-top: 4px;
-  font-size: 10px;
-  color: var(--color-text-secondary);
 }
 .monto {
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .unidad {
   display: block;
 }
-.mensaje {
-  padding: 15px 0;
-  font-size: var(--texto-sm);
-}
-.mensaje button {
-  margin-top: 10px;
-}
 .paginas {
   padding-inline: 0;
-}
-.nota {
-  margin-top: 16px;
-  line-height: 1.6;
 }
 </style>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useFiltrosAutomaticos } from '@/shared/composables/useFiltrosAutomaticos'
 import { mensajeDeError, useAlSalir, useConsulta } from '@/shared/composables/useConsulta'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useAuthStore } from '@/modules/autenticacion/stores/auth.store'
 import FacturasPadronPanel from '@/modules/contribuyentes/components/FacturasPadronPanel.vue'
+import FiltrosPlegables from '@/shared/components/FiltrosPlegables.vue'
 import PaginaLayout from '@/shared/layouts/PaginaLayout.vue'
 import PaginacionTabla from '@/shared/components/PaginacionTabla.vue'
 import { descargarArchivo } from '@/shared/utils/descarga'
@@ -14,7 +15,6 @@ import {
   origen as nombreOrigen,
 } from '@/shared/utils/formato'
 import AvisoCarga from '@/shared/components/esqueleto/AvisoCarga.vue'
-import SkeletonBloque from '@/shared/components/esqueleto/SkeletonBloque.vue'
 import SkeletonFilas from '@/shared/components/esqueleto/SkeletonFilas.vue'
 import { useEsqueleto } from '@/shared/composables/useEsqueleto'
 import ExportacionCancelacionesPanel from '../components/ExportacionCancelacionesPanel.vue'
@@ -42,6 +42,7 @@ const { datos: resultados, cargando, error, ejecutar } = useConsulta<PaginaCance
 const errorFechas = ref('')
 const detalle = ref<number>()
 const esqueleto = useEsqueleto(() => cargando.value)
+const filtrosActivos = computed(() => Object.values(filtros).filter((v) => v.trim()).length)
 let ultimaPagina = 0
 
 function cargar(pagina = 0) {
@@ -110,56 +111,15 @@ onMounted(() => cargar())
 </script>
 
 <template>
-  <PaginaLayout a-ras>
+  <PaginaLayout titulo="Cobros y cancelaciones" a-ras>
+    <template v-if="auth.puedeExportar" #acciones>
+      <button type="button" class="boton" :disabled="exportando" @click="abrirExportacion">
+        {{ exportando ? 'Exportando...' : 'Exportar' }}
+      </button>
+    </template>
     <template #barra>
-      <form
-        class="filtros-form"
-        aria-label="Filtros de cancelaciones"
-        @submit.prevent="aplicarAhora"
-      >
-        <div class="filtros grilla-formulario">
-          <label class="campo-form campo-ancho">
-            Buscar
-            <input
-              v-model="filtros.buscar"
-              placeholder="CM, padrón, cobro, documento o nombre"
-              maxlength="255"
-            />
-          </label>
-          <label class="campo-form">
-            Origen
-            <select v-model="filtros.origen">
-              <option value="">Todos</option>
-              <option value="INTENDENCIA">Intendencia</option>
-              <option value="SUCIVE">SUCIVE</option>
-            </select>
-          </label>
-          <label class="campo-form"
-            >Motivo<input v-model="filtros.motivo" placeholder="Ej. PAGO" maxlength="60"
-          /></label>
-          <label class="campo-form">Desde<input v-model="filtros.desde" type="date" /></label>
-          <label class="campo-form">Hasta<input v-model="filtros.hasta" type="date" /></label>
-          <div class="acciones-formulario">
-            <button type="button" class="boton boton-control" @click="limpiar">Limpiar</button>
-            <button
-              v-if="auth.puedeExportar"
-              type="button"
-              class="boton boton-control"
-              :disabled="exportando"
-              @click="abrirExportacion"
-            >
-              {{ exportando ? 'Exportando...' : 'Exportar' }}
-            </button>
-          </div>
-        </div>
-        <p v-if="errorFechas" class="error-texto" role="alert">{{ errorFechas }}</p>
-      </form>
-      <p class="ayuda-texto">
-        Cobros y cancelaciones de padrones registrados durante la sincronización.
-      </p>
       <ExportacionCancelacionesPanel
         v-if="auth.puedeExportar && panelExportacion"
-        class="panel"
         :exportando="exportando"
         @cancelar="cerrarExportacion"
         @confirmar="exportar"
@@ -167,7 +127,45 @@ onMounted(() => cargar())
       <p v-if="exportando" class="ayuda-texto" role="status">
         Preparando archivo con todas las filas filtradas...
       </p>
-      <p v-if="errorExportacion" class="error-texto" role="alert">{{ errorExportacion }}</p>
+      <p v-if="errorExportacion" class="alerta" role="alert">{{ errorExportacion }}</p>
+      <FiltrosPlegables :activos="filtrosActivos">
+        <form
+          class="filtros-form"
+          aria-label="Filtros de cancelaciones"
+          @submit.prevent="aplicarAhora"
+        >
+          <div class="filtros grilla-formulario">
+            <label class="campo-form campo-ancho">
+              Buscar
+              <input
+                v-model="filtros.buscar"
+                placeholder="CM, padrón, cobro, documento o nombre"
+                maxlength="255"
+              />
+            </label>
+            <label class="campo-form">
+              Origen
+              <select v-model="filtros.origen">
+                <option value="">Todos</option>
+                <option value="INTENDENCIA">Intendencia</option>
+                <option value="SUCIVE">SUCIVE</option>
+              </select>
+            </label>
+            <label class="campo-form"
+              >Motivo<input v-model="filtros.motivo" placeholder="Ej. PAGO" maxlength="60"
+            /></label>
+            <label class="campo-form">Desde<input v-model="filtros.desde" type="date" /></label>
+            <label class="campo-form">Hasta<input v-model="filtros.hasta" type="date" /></label>
+            <div class="acciones-formulario">
+              <button type="button" class="boton" @click="limpiar">Limpiar filtros</button>
+            </div>
+          </div>
+          <p v-if="errorFechas" class="alerta" role="alert">{{ errorFechas }}</p>
+        </form>
+      </FiltrosPlegables>
+      <p class="ayuda-texto">
+        Cobros y cancelaciones de padrones registrados durante la sincronización.
+      </p>
     </template>
 
     <template v-if="resultados && resultados.totalElementos > 0" #totales>
@@ -189,21 +187,26 @@ onMounted(() => cargar())
           No hay cancelaciones registradas para esta consulta.
         </p>
         <template v-else>
-          <div class="tabla-contenedor-datos">
-            <table class="tabla-datos tabla-a-ras">
-              <thead>
-                <tr>
-                  <th scope="col">Padrón / CM</th>
-                  <th scope="col">Origen</th>
-                  <th scope="col">Contribuyente</th>
-                  <th scope="col">N.º de cobro</th>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Motivo</th>
-                  <th scope="col" class="numero">Importe del cobro</th>
-                  <th scope="col">Detalle</th>
+          <div
+            class="tabla-contenedor-datos"
+            role="group"
+            aria-label="Cobros y cancelaciones"
+            tabindex="0"
+          >
+            <table role="table" class="tabla-datos tabla-a-ras tabla-apilable">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Padrón / CM</th>
+                  <th role="columnheader" scope="col">Origen</th>
+                  <th role="columnheader" scope="col">Contribuyente</th>
+                  <th role="columnheader" scope="col">N.º de cobro</th>
+                  <th role="columnheader" scope="col">Fecha</th>
+                  <th role="columnheader" scope="col">Motivo</th>
+                  <th role="columnheader" scope="col" class="numero">Importe del cobro</th>
+                  <th role="columnheader" scope="col">Detalle</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 <SkeletonFilas
                   v-if="esqueleto"
                   :columnas="8"
@@ -215,23 +218,23 @@ onMounted(() => cargar())
                 />
                 <template v-else>
                   <template v-for="c in resultados?.contenido ?? []" :key="c.id">
-                    <tr>
-                      <td>
+                    <tr role="row">
+                      <td data-etiqueta="Padrón / CM" role="cell">
                         <strong>{{ c.numeroPadron || '—' }}</strong
                         ><small>CM {{ c.cm }}</small>
                       </td>
-                      <td>{{ nombreOrigen(c.origen) }}</td>
-                      <td>
+                      <td data-etiqueta="Origen" role="cell">{{ nombreOrigen(c.origen) }}</td>
+                      <td data-etiqueta="Contribuyente" role="cell">
                         {{ c.persona || 'Sin nombre informado'
                         }}<small v-if="c.documento">{{ c.documento }}</small>
                       </td>
-                      <td>{{ c.numeroCobro }}</td>
-                      <td>{{ fecha(c.fechaCobro) }}</td>
-                      <td>{{ c.motivo || 'Sin informar' }}</td>
-                      <td class="numero importe">
+                      <td data-etiqueta="N.º de cobro" role="cell">{{ c.numeroCobro }}</td>
+                      <td data-etiqueta="Fecha" role="cell">{{ fecha(c.fechaCobro) }}</td>
+                      <td data-etiqueta="Motivo" role="cell">{{ c.motivo || 'Sin informar' }}</td>
+                      <td data-etiqueta="Importe del cobro" role="cell" class="numero importe">
                         {{ c.importeTotal == null ? '—' : formatoImporte(c.importeTotal) }}
                       </td>
-                      <td>
+                      <td role="cell">
                         <button
                           type="button"
                           class="enlace"
@@ -242,8 +245,8 @@ onMounted(() => cargar())
                         </button>
                       </td>
                     </tr>
-                    <tr v-if="detalle === c.id" class="fila-detalle">
-                      <td colspan="8">
+                    <tr role="row" v-if="detalle === c.id" class="fila-detalle">
+                      <td role="cell" colspan="8">
                         <FacturasPadronPanel
                           :cancelacion-id="c.id"
                           :numero-padron="c.numeroPadron || '—'"
@@ -277,49 +280,13 @@ onMounted(() => cargar())
 <style scoped>
 .filtros-form {
   display: grid;
-  gap: var(--spacing-sm);
+  gap: var(--espacio-8);
 }
-
-.error-texto {
-  color: var(--color-tardia);
-  font-size: var(--texto-sm);
-}
-
 .total {
   color: var(--color-text);
   font-size: var(--texto-base);
 }
-
 .importe {
   font-weight: 600;
-}
-
-.enlace {
-  white-space: nowrap;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary);
-  font-size: var(--texto-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.enlace:hover {
-  text-decoration: underline;
-}
-
-.enlace:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.fila-detalle > td {
-  padding: var(--spacing-md) var(--pagina-margen);
-  background: var(--color-background);
-}
-
-.mensaje-pagina button {
-  margin-top: var(--spacing-sm);
 }
 </style>

@@ -6,14 +6,16 @@ import AvisoCarga from '@/shared/components/esqueleto/AvisoCarga.vue'
 import SkeletonBloque from '@/shared/components/esqueleto/SkeletonBloque.vue'
 import { useEsqueleto } from '@/shared/composables/useEsqueleto'
 import { useAuthStore } from '@/modules/autenticacion/stores/auth.store'
-import { EnvelopeIcon, PhoneIcon, MapPinIcon } from '@heroicons/vue/24/outline'
 import { guardarContacto, obtenerContactos } from '../services/contactoService'
 import type { Contacto, ContactoRequest, TipoContacto } from '../services/contactoService'
 import type { OrigenDatos } from '@/modules/cartera/types/cartera'
+import { enlaceContacto } from '../utils/contacto'
 
 const props = withDefaults(defineProps<{ cm: string; origen?: OrigenDatos }>(), {
   origen: 'INTENDENCIA',
 })
+/** Lista vigente, para que el encabezado de la ficha muestre lo mismo. */
+const emit = defineEmits<{ actualizados: [contactos: Contacto[]] }>()
 const auth = useAuthStore()
 const puedeEditar = computed(
   () => auth.tieneRol('ADMINISTRADOR') || auth.tieneRol('NOTIFICADOR') || auth.tieneRol('ANALISTA'),
@@ -31,7 +33,6 @@ const tipos: { value: TipoContacto; label: string }[] = [
   { value: 'TELEFONO', label: 'Teléfono' },
   { value: 'DOMICILIO', label: 'Domicilio' },
 ]
-const iconos = { EMAIL: EnvelopeIcon, TELEFONO: PhoneIcon, DOMICILIO: MapPinIcon }
 const fuentes: Record<string, string> = {
   API_PERSONAS: 'Registro de personas',
   API_GEOPAGOS: 'GeoPagos',
@@ -56,7 +57,9 @@ async function cargar() {
         : obtenerContactos(cm, signal),
     (e) => errorApi(e, 'No se pudieron cargar los contactos.'),
   )
-  if (datos) contactos.value = datos
+  if (!datos) return
+  contactos.value = datos
+  emit('actualizados', [...datos])
 }
 watch(() => [props.cm, props.origen], cargar, { immediate: true })
 function abrir(contacto?: Contacto) {
@@ -111,6 +114,7 @@ async function guardar() {
     const indice = contactos.value.findIndex((c) => c.id === contacto.id)
     if (indice < 0) contactos.value.push(contacto)
     else contactos.value[indice] = contacto
+    emit('actualizados', [...contactos.value])
     cancelar()
     mensaje.value = 'Contacto guardado correctamente.'
   } catch (e) {
@@ -129,80 +133,60 @@ async function guardar() {
   <section class="contactos" aria-label="Datos de contacto" :aria-busy="cargando || undefined">
     <AvisoCarga :activo="cargando" texto="Cargando contactos" />
     <header class="cabecera">
-      <h3>Información de contacto</h3>
+      <h2>Contactos</h2>
       <button
         v-if="puedeEditar && !cargando && !errorCarga && cm && !formulario"
         class="enlace"
         type="button"
         @click="abrir()"
       >
-        + Agregar contacto
+        Agregar contacto
       </button>
     </header>
     <p v-if="!cm" class="ayuda">No se pudo identificar al contribuyente.</p>
     <template v-else-if="cargando">
-      <ul v-if="esqueleto" class="lista" aria-hidden="true">
-        <li v-for="n in 2" :key="n" class="contacto">
-          <div class="titulo-contacto">
-            <div class="tipo-contenedor">
-              <SkeletonBloque forma="circulo" class="icono-tipo" />
-              <span class="tipo"><SkeletonBloque ancho="5em" /></span>
-            </div>
-          </div>
-          <p class="valor"><SkeletonBloque :ancho="n === 1 ? '14em' : '10em'" /></p>
-          <div class="detalle-contacto">
-            <p class="ayuda"><SkeletonBloque ancho="9em" /></p>
-            <p class="ayuda"><SkeletonBloque ancho="11em" /></p>
-          </div>
-        </li>
-      </ul>
+      <div v-if="esqueleto" class="lista-esqueleto" aria-hidden="true">
+        <SkeletonBloque v-for="n in 2" :key="n" forma="rect" alto="36px" />
+      </div>
     </template>
     <div v-else-if="errorCarga" role="alert" class="error">
       <p>{{ errorCarga }}</p>
-      <button type="button" class="secundario" @click="cargar">Reintentar</button>
+      <button type="button" class="boton" @click="cargar">Reintentar</button>
     </div>
     <template v-else>
       <p v-if="mensaje" role="status" class="confirmacion">{{ mensaje }}</p>
       <ul v-if="contactos.length" class="lista">
         <li v-for="contacto in contactos" :key="contacto.id" class="contacto">
-          <div class="titulo-contacto">
-            <div class="tipo-contenedor">
-              <component
-                :is="iconos[contacto.tipoContacto]"
-                class="icono-tipo"
-                aria-hidden="true"
-              />
-              <span class="tipo">{{
-                tipos.find((t) => t.value === contacto.tipoContacto)?.label ?? contacto.tipoContacto
-              }}</span>
-            </div>
-            <button
-              type="button"
-              v-if="puedeEditar"
-              class="enlace editar"
-              :disabled="guardando"
-              :aria-label="`Editar contacto: ${contacto.valor}`"
-              @click="abrir(contacto)"
-            >
-              Editar
-            </button>
-          </div>
-          <p class="valor">{{ contacto.valor }}</p>
-          <div class="detalle-contacto">
-            <p class="ayuda">
-              <span class="etiqueta-detalle">Origen: </span
-              >{{ fuentes[contacto.origen] ?? contacto.origen }}
-            </p>
-            <p class="ayuda">
-              <span class="etiqueta-detalle">Pertenece a: </span
-              >{{ contacto.esDeContribuyente ? 'Contribuyente' : 'Contacto de un tercero' }}
-            </p>
-          </div>
+          <span class="tipo">{{
+            tipos.find((t) => t.value === contacto.tipoContacto)?.label ?? contacto.tipoContacto
+          }}</span>
+          <a v-if="enlaceContacto(contacto)" :href="enlaceContacto(contacto)" class="valor">{{
+            contacto.valor
+          }}</a>
+          <span v-else class="valor">{{ contacto.valor }}</span>
+          <span class="dato"
+            ><span class="etiqueta-detalle">Pertenece a: </span
+            >{{ contacto.esDeContribuyente ? 'Contribuyente' : 'Contacto de un tercero' }}</span
+          >
+          <span class="dato"
+            ><span class="etiqueta-detalle">Fuente: </span
+            >{{ fuentes[contacto.origen] ?? contacto.origen }}</span
+          >
+          <button
+            v-if="puedeEditar"
+            type="button"
+            class="enlace editar"
+            :disabled="guardando"
+            :aria-label="`Editar contacto: ${contacto.valor}`"
+            @click="abrir(contacto)"
+          >
+            Editar
+          </button>
         </li>
       </ul>
       <p v-else class="ayuda">No hay contactos registrados para este contribuyente.</p>
       <form v-enfocar v-if="formulario && puedeEditar" class="formulario" @submit.prevent="guardar">
-        <h3>{{ formulario.id ? 'Editar contacto' : 'Agregar contacto' }}</h3>
+        <h2>{{ formulario.id ? 'Editar contacto' : 'Agregar contacto' }}</h2>
         <fieldset :disabled="guardando">
           <div class="campos">
             <div>
@@ -267,10 +251,10 @@ async function guardar() {
         </fieldset>
         <p v-if="errorFormulario" role="alert" class="error">{{ errorFormulario }}</p>
         <div class="botones">
-          <button type="button" class="secundario" :disabled="guardando" @click="cancelar">
+          <button type="button" class="boton" :disabled="guardando" @click="cancelar">
             Cancelar
           </button>
-          <button type="submit" class="primario" :disabled="guardando">
+          <button type="submit" class="boton boton-primario" :disabled="guardando">
             {{ guardando ? 'Guardando...' : 'Guardar contacto' }}
           </button>
         </div>
@@ -281,163 +265,94 @@ async function guardar() {
 
 <style scoped>
 .contactos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-16);
   font-size: var(--texto-base);
 }
-.cabecera,
-.titulo-contacto {
+.cabecera {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--espacio-4) var(--espacio-12);
 }
-h3 {
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0;
+h2 {
+  font-size: var(--texto-seccion);
+  font-weight: 600;
 }
 .lista {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--spacing-md);
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--color-border);
   list-style: none;
 }
-.contacto {
-  min-width: 0;
-  padding: var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-.tipo-contenedor {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-width: 0;
-}
-.icono-tipo {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: var(--color-primary);
-}
-.editar {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  min-height: 32px;
-}
-.detalle-contacto {
+.lista-esqueleto {
   display: grid;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
+  gap: var(--espacio-8);
 }
-.detalle-contacto .ayuda {
-  margin: 0;
+.contacto {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--espacio-4) var(--espacio-16);
+  padding: var(--espacio-12) 0;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
 }
-.etiqueta-detalle {
-  font-weight: 500;
-}
-.tipo {
+.tipo,
+.dato {
   color: var(--color-text-secondary);
-  font-size: var(--texto-xs);
-  font-weight: 600;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
+  font-size: var(--texto-sm);
 }
 .valor {
-  margin: 12px 0 var(--spacing-md);
-  font-size: var(--titulo-panel);
-  font-weight: 600;
   color: var(--color-text);
-  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   white-space: pre-wrap;
 }
-.ayuda {
-  color: var(--color-text-secondary);
-  font-size: var(--texto-sm);
-  margin: 4px 0;
-  overflow-wrap: anywhere;
-}
-.enlace {
-  padding: 0;
-  border: 0;
+a.valor {
   color: var(--color-primary);
-  background: none;
-  font-size: var(--texto-sm);
 }
-.formulario {
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-lg);
-}
-.formulario h3 {
-  margin-bottom: 20px;
-}
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.campos {
-  display: grid;
-  /* Tantas columnas como entren (mín. 220px); una sola en móvil */
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+a.valor:hover {
+  text-decoration: underline;
 }
 .origen {
   grid-column: 1 / -1;
 }
 label {
   display: block;
+  margin-bottom: var(--espacio-8);
   color: var(--color-text-secondary);
   font-size: var(--texto-sm);
-  margin-bottom: 6px;
 }
-input:not([type='checkbox']) {
-  width: 100%;
-}
+input:not([type='checkbox']),
 select {
   width: 100%;
 }
 .propietario {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 18px 0 0;
+  gap: var(--espacio-8);
+  margin: var(--espacio-16) 0 var(--espacio-8);
 }
-.botones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: var(--spacing-lg);
-}
-.confirmacion {
-  color: var(--color-temprana);
-  margin: 0;
-}
-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+@media (max-width: 799px) {
+  .contacto {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .contacto > :not(.editar) {
+    grid-column: 1;
+  }
+  .editar {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
 }
 @media (max-width: 599px) {
-  .lista,
-  .campos {
-    grid-template-columns: 1fr;
-  }
-  .cabecera {
-    align-items: flex-start;
-  }
-  .formulario {
-    padding: 16px;
+  a.valor {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 </style>
