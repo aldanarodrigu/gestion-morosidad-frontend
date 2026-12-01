@@ -118,16 +118,6 @@ onMounted(() => cargar())
       </button>
     </template>
     <template #barra>
-      <ExportacionCancelacionesPanel
-        v-if="auth.puedeExportar && panelExportacion"
-        :exportando="exportando"
-        @cancelar="cerrarExportacion"
-        @confirmar="exportar"
-      />
-      <p v-if="exportando" class="ayuda-texto" role="status">
-        Preparando archivo con todas las filas filtradas...
-      </p>
-      <p v-if="errorExportacion" class="alerta" role="alert">{{ errorExportacion }}</p>
       <FiltrosPlegables :activos="filtrosActivos">
         <form
           class="filtros-form"
@@ -166,14 +156,26 @@ onMounted(() => cargar())
       <p class="ayuda-texto">
         Cobros y cancelaciones de padrones registrados durante la sincronización.
       </p>
+      <ExportacionCancelacionesPanel
+        v-if="auth.puedeExportar && panelExportacion"
+        :exportando="exportando"
+        @cancelar="cerrarExportacion"
+        @confirmar="exportar"
+      />
+      <p v-if="exportando" class="ayuda-texto" role="status">
+        Preparando archivo con todas las filas filtradas...
+      </p>
+      <p v-if="errorExportacion" class="alerta" role="alert">{{ errorExportacion }}</p>
     </template>
 
-    <template v-if="resultados && resultados.totalElementos > 0" #totales>
-      <strong class="total">{{ formatoNumero(resultados.totalElementos) }} cancelaciones</strong>
-      <span
-        >El importe corresponde al cobro completo, que puede estar asociado a más de un
-        padrón.</span
-      >
+    <template v-if="auth.puedeExportar || (resultados && resultados.totalElementos > 0)" #totales>
+      <template v-if="resultados && resultados.totalElementos > 0">
+        <strong class="total">{{ formatoNumero(resultados.totalElementos) }} cancelaciones</strong>
+        <span
+          >El importe corresponde al cobro completo, que puede estar asociado a más de un
+          padrón.</span
+        >
+      </template>
     </template>
 
     <section class="resultados" aria-label="Cancelaciones registradas" :aria-busy="cargando">

@@ -84,6 +84,7 @@ async function exportarArchivo(formato: FormatoExportacion) {
       </button>
     </template>
     <template #barra>
+      <MorosidadFilters v-model="filtros" />
       <ExportacionCarteraPanel
         v-if="auth.puedeExportar && panelExportacion"
         :exportando="exportando"
@@ -95,25 +96,26 @@ async function exportarArchivo(formato: FormatoExportacion) {
         Preparando archivo con todas las filas filtradas...
       </p>
       <p v-if="errorExportacion" class="alerta" role="alert">{{ errorExportacion }}</p>
-      <MorosidadFilters v-model="filtros" />
     </template>
-    <template v-if="!error || cargando" #totales>
-      <p class="resumen">
-        <SkeletonBloque v-if="primeraCarga" ancho="7em" />
-        <template v-else>
-          {{ formatoNumero(totalElementos) }}
-          {{ filtros.agruparPor ? 'contribuyentes' : 'deudas' }}
-        </template>
-      </p>
-      <FechaSincronizacion
-        v-if="fechasVisibles.length"
-        class="dato-total"
-        :fechas="fechasVisibles"
-        etiqueta="Datos de esta página sincronizados"
-      />
-      <p v-if="filtros.agruparPor" class="dato-total">
-        Agrupado por documento. Los totales corresponden a las deudas que cumplen los filtros.
-      </p>
+    <template v-if="auth.puedeExportar || !error || cargando" #totales>
+      <template v-if="!error || cargando">
+        <p class="resumen">
+          <SkeletonBloque v-if="primeraCarga" ancho="7em" />
+          <template v-else>
+            {{ formatoNumero(totalElementos) }}
+            {{ filtros.agruparPor ? 'contribuyentes' : 'deudas' }}
+          </template>
+        </p>
+        <FechaSincronizacion
+          v-if="fechasVisibles.length"
+          class="dato-total"
+          :fechas="fechasVisibles"
+          etiqueta="Datos de esta página sincronizados"
+        />
+        <p v-if="filtros.agruparPor" class="dato-total">
+          Agrupado por documento. Los totales corresponden a las deudas que cumplen los filtros.
+        </p>
+      </template>
     </template>
 
     <AvisoCarga :activo="cargando" texto="Cargando cartera" />

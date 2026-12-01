@@ -42,8 +42,9 @@ medidas sueltas.
   (`exito`, `advertencia`, `error`, `info`) tienen significado fijo. Solo Mora Tardia va en rojo.
 - **Tamaños:** texto 22 / 16 / 14 / 12, espacios 4 / 8 / 12 / 16 / 24 / 32 y radios 4 / 6. Las
   sombras son solo para elementos flotantes.
-- **Pantalla:** `PaginaLayout`, con el titulo a la izquierda y las acciones a la derecha
-  (`#acciones`). Para volver se usa `EnlaceVolver` en `#volver`.
+- **Pantalla:** `PaginaLayout`. El titulo es solo para lectores de pantalla (a la vista lo indica
+  el menu) y las acciones (`#acciones`) van a la derecha de los totales o de los filtros. Para
+  volver se usa `EnlaceVolver` en `#volver`.
 - **Botones:** `boton`, `boton boton-primario`, `boton boton-peligro` y `enlace`.
 - **Formularios y avisos:** `campo-form`, `grilla-formulario`, `error-campo`, `alerta` (error),
   `confirmacion`, `nota` y `vacio`. En celular, los filtros van dentro de `FiltrosPlegables`.

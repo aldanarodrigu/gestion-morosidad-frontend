@@ -9,8 +9,9 @@ const route = useRoute()
 </script>
 
 <template>
-  <PaginaLayout titulo="Página no encontrada">
+  <PaginaLayout>
     <div class="no-encontrada">
+      <h1>Página no encontrada</h1>
       <p class="texto">
         La dirección <code>{{ route.fullPath }}</code> no existe o ya no está disponible. Revisá que
         esté bien escrita o volvé al inicio.
