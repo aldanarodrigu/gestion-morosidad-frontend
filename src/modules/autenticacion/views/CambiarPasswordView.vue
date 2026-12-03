@@ -50,7 +50,7 @@ async function guardar() {
 }
 
 function cerrarSesion() {
-  auth.logout()
+  auth.cerrarSesion()
   void router.replace({ name: 'login' })
 }
 </script>

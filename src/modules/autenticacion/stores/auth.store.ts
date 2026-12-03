@@ -68,6 +68,14 @@ export const useAuthStore = defineStore('auth', () => {
     borrarBorradores()
   }
 
+  function cerrarSesion() {
+    if (token.value) {
+      // El cierre local funciona también si la conexión con la API se perdió.
+      void authService.registrarCierreSesion(token.value).catch(() => {})
+    }
+    logout()
+  }
+
   return {
     token,
     user,
@@ -75,6 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     login,
     logout,
+    cerrarSesion,
     tieneRol,
     actualizarSesion,
     puedeVerCartera,

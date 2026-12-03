@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 
 function cerrarSesion() {
   cerrarMenus()
-  auth.logout()
+  auth.cerrarSesion()
   router.push({ name: 'login' })
 }
 </script>

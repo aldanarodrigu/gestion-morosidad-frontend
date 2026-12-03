@@ -28,6 +28,7 @@ beforeEach(() => {
   currentRoute.value = { path: '/cartera' }
 })
 afterEach(() => {
+  vi.unstubAllGlobals()
   w?.unmount()
   w = undefined
 })
@@ -112,13 +113,22 @@ describe('menú de usuario', () => {
     expect(document.activeElement).toBe(w.get('.boton-usuario').element)
   })
 
-  it('cerrar sesión limpia la sesión y va al login', async () => {
+  it('avisa a la API con el token aunque el navegador cierre la sesión localmente', async () => {
+    const fetch = vi.fn().mockRejectedValue(new Error('Sin conexión'))
+    vi.stubGlobal('fetch', fetch)
     const w = montar()
     const auth = useAuthStore()
     auth.token = 'token-prueba'
+    localStorage.setItem('token', auth.token)
     await w.get('.boton-usuario').trigger('click')
     await w.get('.salir').trigger('click')
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer token-prueba' },
+      keepalive: true,
+    })
     expect(auth.isAuthenticated).toBe(false)
+    expect(localStorage.getItem('token')).toBeNull()
     expect(push).toHaveBeenCalledWith({ name: 'login' })
   })
 })
